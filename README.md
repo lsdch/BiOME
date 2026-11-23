@@ -52,25 +52,3 @@ git push git@github.com:lsdch/BiOME.git refs/tags/v1.2.3
 
 The workflow runs for tags in the `vMAJOR.MINOR.PATCH` format and publishes both images with the Git tag as their Docker tag. After both images are pushed, it creates a GitHub release for the same tag with automatically generated release notes. If a release already exists for the tag, the workflow preserves it.
 
-## Built with
-
-<div style="display:flex">
-<a href="https://vuejs.org/">
-<img src="docs/assets/images/vue-js.png" height=50/>
-</a>
-
-<a href="https://vuetifyjs.com/">
-<img src="docs/assets/images/vuetify.png" height=50/>
-</a>
-
-
-<a href="https://huma.rocks/">
-<img src="docs/assets/images/huma.png" height=50/>
-</a>
-
-<a href="https://www.geldata.com/">
-<img src="docs/assets/images/gel.svg" height=50/>
-</a>
-
-
-</div>
