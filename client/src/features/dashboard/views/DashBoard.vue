@@ -1,6 +1,21 @@
 <template>
   <v-container class="fill-height align-start" fluid>
     <v-row class="w-100">
+      <v-col v-if="dashboardMessage?.trim()" cols="12">
+        <v-card>
+          <v-card-text>
+            <MdPreview
+              id="dashboard-message"
+              class="dashboard-markdown"
+              :model-value="dashboardMessage"
+              :theme="theme.current.value.dark ? 'dark' : 'light'"
+            />
+          </v-card-text>
+        </v-card>
+      </v-col>
+      <v-col v-else-if="isDashboardMessageError" cols="12">
+        <v-alert type="error" variant="tonal">Unable to load the dashboard message.</v-alert>
+      </v-col>
       <v-col cols="12" lg="6">
         <OccurrenceSunburst
           :items="items ?? []"
@@ -20,11 +35,21 @@
 
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
+import { MdPreview } from 'md-editor-v3'
+import 'md-editor-v3/lib/preview.css'
+import { useTheme } from 'vuetify'
 import CountryOverview from '../components/CountryOverview.vue'
 // import DatasetsDrawer from '../components/DatasetsDrawer.vue'
 import OccurrenceSunburst from '../components/OccurrenceSunburst.vue'
-import { occurrencesTaxaOverviewOptions } from '@/api/gen/@tanstack/vue-query.gen'
+import {
+  getDashboardMessageOptions,
+  occurrencesTaxaOverviewOptions
+} from '@/api/gen/@tanstack/vue-query.gen'
 
+const theme = useTheme()
+const { data: dashboardMessage, isError: isDashboardMessageError } = useQuery(
+  getDashboardMessageOptions()
+)
 const { data: items, error, isPending } = useQuery(occurrencesTaxaOverviewOptions())
 </script>
 

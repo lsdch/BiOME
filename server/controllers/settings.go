@@ -313,7 +313,7 @@ func (c *SettingsController) RegisterRoutes(r *router.Router) {
 		},
 		c.GetDashboardMessage,
 	).
-		WithAccessPolicy(auth.Role(biomedb.UserRoleAdmin)).
+		WithAccessPolicy(auth.Public()).
 		Register(r)
 
 	router.NewSpec(

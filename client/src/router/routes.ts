@@ -52,5 +52,13 @@ export default {
       }
     }
   }),
+  dashboard: guardRole('admin', {
+    label: 'Dashboard',
+    icon: 'mdi-view-dashboard',
+    path: '/settings/dashboard',
+    name: 'dashboard-settings',
+    component: () => import('@/features/settings/views/DashboardSettings.vue'),
+    meta: { title: 'Dashboard' }
+  }),
   ...accountRoutes
 }

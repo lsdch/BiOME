@@ -3841,8 +3841,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/AppError"
-      x-policy:
-        role: admin
+      x-policy: {}
     put:
       tags:
       - Settings

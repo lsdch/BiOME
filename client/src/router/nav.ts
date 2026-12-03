@@ -231,7 +231,8 @@ export function navRoutes(settings: InstanceSettings): (RouterItem | Divider)[] 
         //   component: () => import('@/views/accounts/AccountsPendingView.vue'),
         //   meta: { title: 'Account requests' }
         // }),
-        routes.settings
+        routes.settings,
+        routes.dashboard
       ]
     }
   ]

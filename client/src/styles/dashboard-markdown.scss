@@ -1,0 +1,27 @@
+.md-editor.dashboard-markdown[data-theme] {
+  --md-color: rgb(var(--v-theme-on-surface));
+  --md-bk-color: rgb(var(--v-theme-surface));
+  --md-border-color: rgba(var(--v-border-color), var(--v-border-opacity));
+  font-family: inherit;
+
+  &.md-editor-previewOnly {
+    --md-bk-color: transparent;
+  }
+
+  .md-editor-preview {
+    --md-theme-color: var(--md-color);
+    --md-theme-bg-color: var(--md-bk-color);
+    --md-theme-bg-color-inset: rgba(var(--v-theme-on-surface), var(--v-hover-opacity));
+    --md-theme-color-hover: var(--md-theme-bg-color-inset);
+    --md-theme-border-color: var(--md-border-color);
+    --md-theme-border-color-inset: var(--md-border-color);
+    --md-theme-link-color: rgb(var(--v-theme-primary));
+    --md-theme-link-hover-color: var(--md-theme-link-color);
+    --md-theme-quote-border: 4px solid var(--md-theme-link-color);
+    --md-theme-code-inline-color: var(--md-theme-link-color);
+    --md-theme-code-inline-bg-color: var(--md-theme-bg-color-inset);
+    font-size: inherit;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+}
