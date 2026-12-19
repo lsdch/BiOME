@@ -1,5 +1,11 @@
 <template>
-  <v-card :title :subtitle class="small-card-title border-md" variant="outlined" flat>
+  <v-card
+    :title
+    :subtitle
+    :class="{ 'text-grey': !active, 'small-card-title': true, 'border-md': true }"
+    variant="outlined"
+    flat
+  >
     <template #append>
       <slot name="append">
         <v-switch v-model="active" color="primary" hide-details density="compact"></v-switch>

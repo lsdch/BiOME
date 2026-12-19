@@ -5,7 +5,7 @@ import { withModifiers } from 'vue'
 import { VChip } from 'vuetify/components'
 
 export type IdentificationChipProps = VChip['$props'] & {
-  identification: Identification
+  identification: Pick<Identification, 'taxon' | 'confer' | 'addendum'>
   short?: boolean
 }
 

@@ -4,15 +4,20 @@
     class="composite-date-field v-text-field"
     clearable
     persistent-clear
+    :disabled="disabled"
     :focused="focused.day.value || focused.month.value || focused.year.value"
-    :rules="[
-      () => !!model.year || `Date is required`,
-      () => !precisionAtLeast('month') || !!model.month || `Incomplete date`,
-      () => precision !== 'day' || !!model.day || `Incomplete date`,
-      () =>
-        DateTime.fromObject(model).isValid ||
-        `Invalid date : ${DateTime.fromObject(model).invalidExplanation}`
-    ]"
+    :rules="
+      disabled
+        ? []
+        : [
+            () => !!model.year || `Date is required`,
+            () => !precisionAtLeast('month') || !!model.month || `Incomplete date`,
+            () => precision !== 'day' || !!model.day || `Incomplete date`,
+            () =>
+              DateTime.fromObject(model).isValid ||
+              `Invalid date : ${DateTime.fromObject(model).invalidExplanation}`
+          ]
+    "
     validate-on="input"
     :hint
     :error-messages
@@ -24,9 +29,10 @@
         :variant
         :focused="focused.day.value || focused.month.value || focused.year.value"
         active
-        @click="focused.day.value = true"
+        @click="!disabled && (focused.day.value = true)"
         label="Date"
-        :clearable="true"
+        :clearable="!disabled"
+        :disabled="disabled"
         persistent-clear
         :dirty="isDirty.value"
       >
@@ -43,6 +49,7 @@
                 class="v-field-input"
                 placeholder="DD"
                 type="text"
+                :disabled="disabled"
                 inputmode="numeric"
                 :id="`${id.value}-day`"
                 :size="2"
@@ -69,6 +76,7 @@
                 placeholder="MM"
                 :size="2"
                 type="text"
+                :disabled="disabled"
                 inputmode="numeric"
                 :id="`${id.value}-month`"
                 :max="12"
@@ -90,6 +98,7 @@
                 :ref="inputs.year"
                 placeholder="YYYY"
                 type="text"
+                :disabled="disabled"
                 class="year-input v-field-input"
                 inputmode="numeric"
                 :id="`${id.value}-year`"
@@ -141,6 +150,7 @@ const model = defineModel<CompositeDate>({ default: () => ({}) })
 const props = withDefaults(
   defineProps<{
     precision?: EventDatePrecision
+    disabled?: boolean
     clearable?: boolean
     variant?: VTextField['$props']['variant']
     rules?: VTextField['$props']['rules']
@@ -207,6 +217,8 @@ function isCursorAtEnd(input: HTMLInputElement) {
   return input.selectionStart === input.value.length
 }
 
+// Let the browser move the caret within each input. Cross into the adjacent
+// date part only when the caret reaches the corresponding edge.
 function handleArrowRight(field: 'day' | 'month' | 'year') {
   return (event: KeyboardEvent) => {
     if (isCursorAtEnd(inputs[field].value!)) {

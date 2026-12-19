@@ -13,6 +13,7 @@ export type HexagonSelection<Data> = {
 
 export type MarkerSelection<Data> = {
   type: 'marker'
+  source?: 'programmatic'
   info: PickingInfo<Data>
   params: MappingFilters
   resolution: number

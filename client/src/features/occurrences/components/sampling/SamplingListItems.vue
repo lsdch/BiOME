@@ -66,6 +66,20 @@
       <v-chip v-for="access in sampling.access_points" class="ma-1" :text="access" size="small" />
     </v-list-item>
   </v-list-item>
+
+  <v-list-item prepend-icon="mdi-account-multiple">
+    <v-chip
+      v-for="person in sampling.performed_by"
+      :key="person"
+      :text="person"
+      size="small"
+      class="ma-1"
+    />
+    <span v-if="!sampling.performed_by" class="text-muted">Unknown</span>
+    <template #append>
+      <span class="text-muted text-caption">Sampled by</span>
+    </template>
+  </v-list-item>
   <v-list-item v-if="sampling.comments" prepend-icon="mdi-note-edit-outline">
     <v-card variant="tonal" class="text-muted mr-4">
       <template #text>

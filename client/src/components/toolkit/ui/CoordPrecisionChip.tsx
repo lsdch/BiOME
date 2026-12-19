@@ -18,13 +18,13 @@ export const CoordPrecisionChip: FunctionalComponent<CoordPrecisionChipProps> = 
       {{
         activator: ({ props: p }: { props: Record<string, any> }) => (
           <v-chip
-            text={precision ? `${displayPrecision} ${unit}` : 'Unknown'}
+            text={precision != null ? `${displayPrecision} ${unit}` : 'Unknown'}
             prepend-icon={noIcon ? undefined : 'mdi-crosshairs-question'}
             {...{ ...props, ...p }}
             class="font-monospace"
           />
         ),
-        default: () => precision ? `Position within ${displayPrecision} ${unit} of provided coordinates` : 'Unknown coordinates precision'
+        default: () => precision != null ? `Position within ${displayPrecision} ${unit} of provided coordinates` : 'Unknown coordinates precision'
       }}
     </v-tooltip>
   )

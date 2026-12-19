@@ -1,6 +1,11 @@
 <template>
-  <div class="d-flex">
+  <div class="d-flex align-center ga-3 flex-wrap">
+    <div v-if="lockedTaxon" class="d-flex align-center ga-3 flex-wrap">
+      <TaxonChip v-if="taxon" :authorship="true" :taxon="taxon" class="mb-5" />
+      <v-checkbox v-model="model.confer" label="Tentative identification (cf.)" density="compact" />
+    </div>
     <TaxonPicker
+      v-else
       v-model="model.taxon_id"
       :min-width="500"
       item-value="id"
@@ -30,8 +35,10 @@
       label="Addendum"
       class="ml-2 flex-grow-0"
       :min-width="250"
+      :density="lockedTaxon ? 'compact' : undefined"
       v-bind="schema('addendum')"
       placeholder="e.g. form A, group B..."
+      persistent-placeholder
     />
   </div>
   <v-combobox
@@ -39,31 +46,45 @@
     label="Curator(s)"
     chips
     closable-chips
+    clearable
     v-bind="schema('identified_by')"
+    hint="Name(s) of people responsible for the identification"
   />
-  <DateWithPrecisionField v-model="model.identified_on" v-bind="schema('identified_on')" />
+  <div class="d-flex align-start ga-3">
+    <DateWithPrecisionField
+      v-model="model.identified_on"
+      v-bind="schema('identified_on')"
+      :disabled="unknownDate"
+      class="flex-grow-1"
+      :max-width="600"
+      hint="Identification date may differ from the collection date, or be the only known date for the occurrence"
+      persistent-hint
+    />
+    <v-checkbox v-model="unknownDate" label="Unknown date" color="warning" density="compact" />
+  </div>
 </template>
 
 <script setup lang="ts">
-import { $IdentificationInput, IdentificationInput, Taxon, TaxonRank } from '@/api'
+import { $IdentificationInput, Taxon, TaxonRank } from '@/api'
 import DateWithPrecisionField from '@/components/toolkit/forms/DateWithPrecisionField.vue'
 import { useSchemaBinding } from '@/composables/schema'
+import TaxonChip from '@/features/taxonomy/components/TaxonChip'
 import TaxonPicker from '@/features/taxonomy/components/TaxonPicker.vue'
 import { FormProps } from '@/lib/mutations'
-import { DateWithPrecisionModel } from '@/models/date_with_precision'
+import type { IdentificationModel } from '@/models/identification'
+import { initialModel as initialDate } from '@/models/date_with_precision'
 import { reactiveComputed } from '@vueuse/core'
-
-export type IdentificationModel = {
-  identified_on: DateWithPrecisionModel
-  identified_by?: string[]
-  confer?: boolean
-  addendum?: string
-  taxon_id?: UUID
-}
+import { computed } from 'vue'
 
 const model = defineModel<IdentificationModel>({ required: true })
+const unknownDate = computed({
+  get: () => model.value.identified_on === undefined,
+  set: (unknown: boolean) => {
+    model.value.identified_on = unknown ? undefined : initialDate()
+  }
+})
 
-const { mode = 'Create' } = defineProps<FormProps>()
+const { taxon, lockedTaxon } = defineProps<FormProps & { taxon?: Taxon; lockedTaxon?: boolean }>()
 
 const { schema } = reactiveComputed(() => useSchemaBinding($IdentificationInput))
 </script>

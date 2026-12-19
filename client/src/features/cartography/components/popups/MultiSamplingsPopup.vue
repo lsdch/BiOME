@@ -1,6 +1,5 @@
 <template>
   <OccurrencesOverviewDialog
-    v-if="dialog"
     v-model="dialog"
     v-model:tab="dialogTab"
     :max-width="1200"
@@ -8,19 +7,22 @@
     :taxa="occurringTaxa"
     v-bind="$attrs"
   />
-  <v-card :min-width="250">
+  <v-card :min-width="250" :variant>
     <v-list density="compact">
       <slot name="prepend-item" />
-      <v-list-item
-        v-if="data.samplings_count > 1"
-        :title="pluralize(data?.samplings_count, 'Sampling event')"
-        prepend-icon="mdi-package-down"
-        @click="() => !loading && openDialog('samplings')"
-      >
-        <template #append>
-          <v-badge inline :content="data?.samplings_count" color="info" />
-        </template>
-      </v-list-item>
+      <template v-if="samplingsCount > 1">
+        <slot name="cluster-samplings">
+          <v-list-item
+            :title="pluralize(samplingsCount, 'Sampling event')"
+            prepend-icon="mdi-package-down"
+            @click="() => !loading && openDialog('samplings')"
+          >
+            <template #append>
+              <v-badge inline :content="samplingsCount" color="info" />
+            </template>
+          </v-list-item>
+        </slot>
+      </template>
       <template v-else-if="cellContent?.[0]">
         <v-list-item :title="cellContent[0].site.name" :subtitle="cellContent[0].site.locality">
           <template #append v-if="cellContent[0].site.country">
@@ -46,11 +48,7 @@
       </template>
 
       <v-list-item
-        v-if="
-          data?.occurrences_count === 1 &&
-          !!cellContent &&
-          cellContent?.[0]?.occurrences?.length == 1
-        "
+        v-if="occurrencesCount === 1 && !!cellContent && cellContent?.[0]?.occurrences?.length == 1"
         :title="cellContent?.[0]?.occurrences?.[0]?.code"
         :to="{
           name: 'occurrence-item',
@@ -75,17 +73,17 @@
       </v-list-item>
       <v-list-item
         v-else
-        :title="pluralize(data?.occurrences_count ?? 0, 'Occurrence')"
+        :title="pluralize(occurrencesCount ?? 0, 'Occurrence')"
         prepend-icon="mdi-crosshairs-gps"
         @click="() => !loading && openDialog('occurrences')"
       >
         <template #append>
-          <v-badge inline :content="data?.occurrences_count" color="success" />
+          <v-badge inline :content="occurrencesCount" color="success" />
         </template>
       </v-list-item>
 
       <v-list-item
-        v-if="data.occurring_taxa > 1"
+        v-if="!sampling && data.occurring_taxa > 1"
         :title="pluralize(data.occurring_taxa, 'Sampled taxon', 'Sampled taxa')"
         prepend-icon="mdi-family-tree"
         @click="() => !loading && openDialog('sampled_taxa')"
@@ -94,9 +92,14 @@
           <v-badge inline :content="data.occurring_taxa" color="" />
         </template>
       </v-list-item>
-      <v-list-item v-else-if="cellContent?.[0]?.occurrences?.[0]?.identification?.taxon">
+      <v-list-item
+        v-else-if="
+          (!sampling || occurrencesCount === 1) &&
+          cellContent?.[0]?.occurrences?.[0]?.identification?.taxon
+        "
+      >
         <IdentificationChip
-          v-if="data.occurrences_count === 1"
+          v-if="occurrencesCount === 1"
           :identification="cellContent[0].occurrences[0].identification"
         />
         <TaxonChip v-else :taxon="cellContent[0].occurrences[0].identification.taxon" />
@@ -113,7 +116,7 @@
 </template>
 
 <script setup lang="ts">
-import { DateWithPrecision, H3CellWithRichness } from '@/api'
+import { DateWithPrecision, H3CellWithRichness, SamplingWithOccurrences } from '@/api'
 import {
   listOccurringTaxaAtCellOptions,
   listSamplingsWithOccurrencesAtCellOptions
@@ -125,9 +128,9 @@ import IdentificationChip from '@/features/taxonomy/components/IdentificationChi
 import TaxonChip from '@/features/taxonomy/components/TaxonChip'
 import { pluralize } from '@/lib/text'
 import { useQuery } from '@tanstack/vue-query'
-import { computed, defineAsyncComponent, ref, useTemplateRef } from 'vue'
-import { ComponentExposed } from 'vue-component-type-helpers'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { MappingFilters, mappingFiltersToQuery } from '../layers-manager/map-layers'
+import { VCard } from 'vuetify/components'
 
 const OccurrencesOverviewDialog = defineAsyncComponent(
   () => import('@/features/occurrences/components/tables/OccurrencesOverviewDialog.vue')
@@ -141,17 +144,20 @@ function openDialog(tab: typeof dialogTab.value) {
   dialog.value = true
 }
 
-const { data, params, resolution } = defineProps<{
+const { data, params, resolution, sampling } = defineProps<{
   data: H3CellWithRichness
   params: MappingFilters
   resolution: number
+  sampling?: SamplingWithOccurrences
+  variant?: VCard['$props']['variant']
 }>()
 
 // type DialogType = ComponentExposed<typeof OccurrencesOverviewDialog>
 // const dialog = useTemplateRef<DialogType>('dialog')
 
-const { data: cellContent, isPending: loading } = useQuery(
+const { data: cellSamplings, isPending } = useQuery(
   computed(() => ({
+    enabled: !sampling,
     initialData: [],
     ...listSamplingsWithOccurrencesAtCellOptions({
       query: mappingFiltersToQuery(params, 'occurrences'),
@@ -160,14 +166,22 @@ const { data: cellContent, isPending: loading } = useQuery(
   }))
 )
 
-const { data: occurringTaxa } = useQuery(
+const { data: cellTaxa } = useQuery(
   computed(() => ({
+    enabled: !sampling,
     initialData: [],
     ...listOccurringTaxaAtCellOptions({
       query: mappingFiltersToQuery(params, 'occurrences'),
       path: { resolution, cell: data.h3_index }
     })
   }))
+)
+const cellContent = computed(() => (sampling ? [sampling] : cellSamplings.value))
+const occurringTaxa = computed(() => (sampling ? undefined : cellTaxa.value))
+const loading = computed(() => !sampling && isPending.value)
+const samplingsCount = computed(() => (sampling ? 1 : data.samplings_count))
+const occurrencesCount = computed(() =>
+  sampling ? (sampling.occurrences?.length ?? 0) : data.occurrences_count
 )
 </script>
 

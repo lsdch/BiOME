@@ -8,25 +8,39 @@ import { VChip } from 'vuetify/components'
 export type TaxonChipProps = VChip['$props'] & {
   taxon: Taxon
   short?: boolean
+  authorship?: boolean
 }
 
-export function TaxonChip({ taxon, short, ...chipProps }: TaxonChipProps) {
+export function TaxonChip({ taxon, short, authorship, ...chipProps }: TaxonChipProps) {
   const shortName = (name: string) => {
     const splitName = name.split(' ')
     if (splitName.length <= 1) return name
     else return `${splitName[0]![0]}. ${splitName.slice(1).join(' ')}`
   }
 
+  const name = short ? shortName(taxon.name) : taxon.name
+  const author = authorship ? taxon.authorship : undefined
+
   return (
     <v-menu location="top start" origin="top start" transition="scale-transition">
       {{
         activator: ({ props }: { props: any }) => (
           <v-chip
-            text={short ? shortName(taxon.name) : taxon.name}
+            text={name}
             {...{ ...props, ...chipProps }}
             onClick={withModifiers(() => {}, ['stop'])}
           >
-            {{ prepend: () => <FTaxonStatusIndicator status={taxon.status} /> }}
+            {{
+              prepend: () => <FTaxonStatusIndicator status={taxon.status} />,
+              default:
+                author && chipProps.text == null
+                  ? () => (
+                      <span>
+                        {name} <span class="text-muted">{author}</span>
+                      </span>
+                    )
+                  : undefined
+            }}
           </v-chip>
         ),
         default: () => (

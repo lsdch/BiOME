@@ -1,30 +1,28 @@
 <template>
   <v-slider
-    v-model="model"
-    @update:model-value="(v) => emit('update:radius', radiusOptions[v]?.value!)"
+    v-model="stepIndex"
     :label
     hide-details
     :min="0"
     :max="radiusOptions.length - 1"
     :step="1"
     glow
-    :color="model > 0 ? 'primary' : ''"
+    :color="radius > 0 ? 'primary' : ''"
     :thumb-size="15"
   >
     <template #append>
-      <span class="text-caption text-muted">
-        {{ proximityRadius.label }}
+      <span class="font-monospace text-muted">
+        {{ radiusOptions[stepIndex]?.label }}
       </span>
     </template>
   </v-slider>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 
-const { label = 'Show nearby sites' } = defineProps<{ label?: string }>()
-
-const model = defineModel<number>({ default: 0 })
+const { label } = defineProps<{ label?: string }>()
+const radius = defineModel<number>({ default: 0 })
 
 const radiusOptions = [
   { value: 0, label: 'Disabled' },
@@ -36,12 +34,15 @@ const radiusOptions = [
   { value: 100_000, label: '100km' }
 ] as const
 
-const emit = defineEmits<{
-  'update:radius': [radius: number]
-}>()
-
-const proximityRadius = computed(() => {
-  return radiusOptions[model.value] ?? radiusOptions[0]!
+const stepIndex = computed({
+  get: () =>
+    Math.max(
+      0,
+      radiusOptions.findIndex(({ value }) => value === radius.value)
+    ),
+  set: (index) => {
+    radius.value = radiusOptions[index]?.value ?? 0
+  }
 })
 </script>
 

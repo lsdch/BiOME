@@ -1,32 +1,17 @@
-import {
-  CoordinatesWithPrecision,
-  DateWithPrecisionInput,
-  Sampling,
-  SamplingInput,
-  SiteInput
-} from '@/api'
-import {
-  DateWithPrecisionModel,
-  toInput as DateWithPrecisionToInput,
-  fromDateWithPrecision
-} from '@/models/date_with_precision'
+import type { CoordinatesWithPrecision, Sampling, SamplingInput, SiteInput } from '@/api'
+import { Coordinates } from '@/features/cartography/coordinates'
+import * as Dates from './date_with_precision'
+
+export type SamplingSections = { protocol: boolean; habitat: boolean }
 
 export type SamplingCoreModel = {
+  site: SiteInput
   coordinates: Partial<CoordinatesWithPrecision>
   altitude?: number
-  performed_on?: DateWithPrecisionModel
+  performed_on?: Dates.DateWithPrecisionModel
 }
 
-export type SamplingMetadataModel = {
-  access_points?: string[] | undefined
-  comments?: string | undefined
-  duration?: number
-  fixatives?: Array<string>
-  methods?: Array<string>
-  performed_by?: Array<string>
-  site: SiteInput
-  target_taxa?: Array<string>
-}
+export type SamplingMetadataModel = Omit<SamplingInput, keyof SamplingCoreModel | '$schema'>
 
 export type SamplingModel = SamplingCoreModel & SamplingMetadataModel
 
@@ -34,7 +19,7 @@ export function initialModel(): SamplingModel {
   return {
     site: {},
     coordinates: {},
-    performed_on: { precision: 'day', date: {} }
+    performed_on: Dates.initialModel()
   }
 }
 
@@ -51,32 +36,48 @@ export function fromSampling({
     site: site,
     duration,
     access_points,
-    performed_on: fromDateWithPrecision(performed_on),
+    performed_on: Dates.fromDateWithPrecision(performed_on),
     coordinates,
     performed_by: performed_by ?? []
   }
 }
 
-// export function toRequestBody({
-//   coordinates,
-//   site,
-//   duration,
-//   access_points,
-//   comments,
-//   target_taxa,
-//   fixatives,
-//   methods,
-//   performed_on,
-//   performed_by
-// }: SamplingModel): SamplingInput {
-//   if ()
-//   return {
-//     coordinates,
-//     site,
-//     duration,
-//     access_points,
-//     comments,
-//     performed_on: DateWithPrecisionToInput(performed_on),
-//     performed_by: performed_by
-//   } // satisfies SamplingUpdate
-// }
+export function initialSections(sampling: SamplingModel): SamplingSections {
+  return {
+    protocol: !!(
+      sampling.fixatives?.length ||
+      sampling.methods?.length ||
+      sampling.performed_by?.length ||
+      sampling.duration != null
+    ),
+    habitat: !!(sampling.habitats?.length || sampling.access_points?.length)
+  }
+}
+
+export function toInput(model: SamplingModel, sections: SamplingSections): SamplingInput {
+  const { coordinates, performed_on, ...fields } = model
+  if (!sections.protocol) {
+    delete fields.fixatives
+    delete fields.methods
+    delete fields.performed_by
+    delete fields.duration
+  }
+  if (!sections.habitat) {
+    delete fields.habitats
+    delete fields.access_points
+  }
+  const { precision } = coordinates
+  if (!Coordinates.isValidCoordinates(coordinates)) {
+    throw new Error('Enter the sampling coordinates.')
+  }
+  return {
+    ...fields,
+    coordinates: {
+      latitude: coordinates.latitude,
+      longitude: coordinates.longitude,
+      precision: precision ?? undefined
+    },
+    altitude: fields.altitude ?? undefined,
+    performed_on: Dates.toInput(performed_on)
+  }
+}

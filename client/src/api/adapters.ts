@@ -115,11 +115,26 @@ export namespace DateWithPrecision {
     return DateTime.fromJSDate(date)
   }
 
-  export function format(d?: DateWithPrecision, format?: string, unknownText = 'Unknown'): string {
+  export function format(
+    d?: DateWithPrecision | DateWithPrecisionInput,
+    format?: string,
+    unknownText = 'Unknown'
+  ): string {
     if (!d) return unknownText
-    return DateTime.fromJSDate(d.date)
-      .setLocale('en-gb')
-      .toFormat(format ?? formats[d.precision])
+    let date: DateTime
+    if (d.date instanceof Date) {
+      date = DateTime.fromJSDate(d.date)
+    } else {
+      // Avoid filling missing date parts from today's date when the input is incomplete.
+      const { year, month, day } = d.date
+      if (!year || (d.precision !== 'year' && !month) || (d.precision === 'day' && !day)) {
+        return unknownText
+      }
+      date = DateTime.fromObject(d.date)
+    }
+    return date.isValid
+      ? date.setLocale('en-gb').toFormat(format ?? formats[d.precision])
+      : unknownText
   }
 }
 

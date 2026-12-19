@@ -1,14 +1,17 @@
-import { AppError, GeoapifyResult } from '@/api'
 import { getGeoapifyStatusOptions, reverseGeocodeOptions } from '@/api/gen/@tanstack/vue-query.gen'
 import { Coordinates, MaybeCoordinates } from '@/features/cartography/coordinates'
-import { QueryObserverOptions, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { defineStore } from 'pinia'
 import { computed, MaybeRef, unref, watch } from 'vue'
 
 export const useGeoapify = defineStore('geoapify', () => {
   const client = useQueryClient()
 
-  const { data: status, error } = useQuery({
+  const {
+    data: status,
+    error,
+    isPending: statusPending
+  } = useQuery({
     ...getGeoapifyStatusOptions(),
     gcTime: Infinity
   })
@@ -17,12 +20,7 @@ export const useGeoapify = defineStore('geoapify', () => {
 
   function reverseGeocodeQuery(
     coords: MaybeRef<MaybeCoordinates>,
-    options?: Omit<
-      Partial<QueryObserverOptions<GeoapifyResult, AppError, GeoapifyResult, any, any>>,
-      'enabled' | 'queryKey' | 'queryFn'
-    > & {
-      enabled?: MaybeRef<boolean>
-    }
+    options?: { enabled?: MaybeRef<boolean>; staleTime?: number }
   ) {
     const q = useQuery(
       computed(() => ({
@@ -31,8 +29,9 @@ export const useGeoapify = defineStore('geoapify', () => {
           Coordinates.isValidCoordinates(unref(coords)) &&
           (unref(options?.enabled) ?? true),
 
+        staleTime: options?.staleTime,
         ...reverseGeocodeOptions({
-          query: unref(coords) as Coordinates
+          query: { latitude: unref(coords).latitude, longitude: unref(coords).longitude }
         })
       }))
     )
@@ -52,5 +51,5 @@ export const useGeoapify = defineStore('geoapify', () => {
     console.error('Failed to get Geoapify status', err)
   })
 
-  return { status, reverseGeocodeQuery }
+  return { status, statusPending, reverseGeocodeQuery }
 })

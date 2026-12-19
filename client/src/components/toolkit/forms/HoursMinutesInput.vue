@@ -22,7 +22,6 @@
         control-variant="stacked"
         rounded="s-0"
         @update:model-value="onMinutesInput"
-        @update:focused="onMinutesInput(minutes)"
         :min="0"
         hide-details
         :disabled="isDisabled.value"
@@ -63,18 +62,20 @@ const minutes = ref()
 function clear() {
   hours.value = undefined
   minutes.value = undefined
+  onInput()
 }
 
-function onMinutesInput(v: number) {
-  if (v >= 60) {
-    hours.value += Math.floor(v / 60)
+function onMinutesInput(v: number | null) {
+  if (v != null && v >= 60) {
+    hours.value = (hours.value ?? 0) + Math.floor(v / 60)
     minutes.value = v % 60
   }
   onInput()
 }
 
+// Clearing both inputs removes the duration. An explicit zero still represents a duration.
 function onInput() {
-  if (hours.value === undefined && minutes.value === undefined) {
+  if (hours.value == null && minutes.value == null) {
     emit('update:modelValue', null)
   } else {
     emit('update:modelValue', (hours.value ?? 0) * 60 + (minutes.value ?? 0))

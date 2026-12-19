@@ -298,6 +298,9 @@ const emit = defineEmits<{
   toggleHexgrid: [active: boolean]
   toggleMarkers: [layerIndex: number, active: boolean]
   dragPin: [index: number, coords: Coordinates, marker: PinMarker<PinMarkerData>]
+  selectionChange: [
+    selection: MarkerSelectionInfo<MarkerData, HexData, PinMarker<PinMarkerData>> | undefined
+  ]
   close: []
 }>()
 
@@ -382,7 +385,8 @@ function removeSiteRadius(mapInstance: Map) {
   if (mapInstance.getSource(`site-radius`)) mapInstance.removeSource(`site-radius`)
 }
 
-watch(selected, () => {
+watch(selected, (selection) => {
+  emit('selectionChange', selection)
   if (!map.value) return
   removeSiteRadius(map.value)
   // if (selected.value?.type === 'item') displaySiteRadius(selected.value.info.object!)
@@ -715,7 +719,18 @@ onUnmounted(() => {
   mapInitialized.value = false
 })
 
-defineExpose({ fitMapView, fitViewToSite, select, clear, instance: map, el: mapContainer })
+defineExpose({
+  fitMapView,
+  fitViewToSite,
+  select,
+  clear,
+  setSelection: (selection: typeof selected.value) => {
+    selected.value = selection
+  },
+  instance: map,
+  ready: mapInitialized,
+  el: mapContainer
+})
 </script>
 
 <style scoped lang="scss">

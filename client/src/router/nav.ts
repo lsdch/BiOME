@@ -100,7 +100,7 @@ export function navRoutes(settings: InstanceSettings): (RouterItem | Divider)[] 
       icon: 'mdi-file-upload',
       routes: [
         guardRole('contributor', {
-          label: 'Register item',
+          label: 'Register occurrence(s)',
           path: '/import/item',
           name: 'import-item',
           icon: 'mdi-package-variant-plus',
@@ -108,7 +108,7 @@ export function navRoutes(settings: InstanceSettings): (RouterItem | Divider)[] 
           meta: { title: 'Create sampling/occurrences' }
         }),
         guardRole('contributor', {
-          label: 'Import batch',
+          label: 'Batch import',
           path: '/import/batch',
           name: 'import-batch',
           icon: 'mdi-file-upload',

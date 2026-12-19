@@ -7,6 +7,7 @@
       :items="collections"
       density="compact"
       v-bind="schema('name')"
+      hint="Name of a collection where the sample is preserved"
       clearable
     >
       <template #selection="{ item, index }">
@@ -30,6 +31,7 @@
       clearable
       chips
       closable-chips
+      hint="Identifiers of preserved specimens related to the occurrence, e.g. museum catalog numbers"
     ></v-combobox>
   </div>
 </template>

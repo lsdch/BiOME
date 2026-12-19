@@ -1,211 +1,248 @@
 <template>
+  <OccurrenceCreationResult v-if="submission.result" v-bind="submission.result" />
   <v-card
+    v-else
     flat
     title="Create sampling and occurrences"
     class="d-flex flex-column h-100"
     prepend-icon="mdi-package-variant-plus"
   >
     <template #append>
-      <v-btn color="primary" variant="tonal" text="Submit" prepend-icon="mdi-upload"></v-btn>
+      <v-btn
+        color="primary"
+        text="Submit"
+        prepend-icon="mdi-upload"
+        :disabled="!submission.canSubmit"
+        @click="submission.prepare"
+      />
     </template>
     <v-divider />
+    <div v-if="submission.error" class="flex-shrink-0">
+      <v-alert
+        class="ma-3"
+        type="error"
+        closable
+        title="Creation failed"
+        :text="submission.error"
+        @click:close="submission.error = undefined"
+      />
+    </div>
     <v-container class="bg-main overflow-y-auto flex-grow-1" fluid>
+      <v-row>
+        <v-col>
+          <v-card
+            title="Occurring taxa"
+            :subtitle="
+              sampling.existing
+                ? 'Taxa to add to the selected sampling'
+                : 'Leave empty to register a negative sampling'
+            "
+            prepend-icon="mdi-family-tree"
+          >
+            <v-card-text>
+              <TaxonPicker
+                v-model="occurrences.taxa"
+                return-object
+                multiple
+                clearable
+                chips
+                closable-chips
+                :ranks="TaxonRank.ranksUpTo('family')"
+              />
+            </v-card-text>
+          </v-card>
+        </v-col>
+      </v-row>
       <v-row class="bg-main align-stretch">
         <v-col cols="12" lg="6">
           <div class="d-flex flex-column ga-2 justify-space-between">
-            <v-card title="Sampling">
+            <SamplingCard
+              v-if="sampling.existing"
+              :existing-sampling="sampling.existing"
+              @clear-selection="sampling.existing = undefined"
+            />
+            <v-card
+              v-else
+              title="Sampling"
+              subtitle="Location and date of the sampling event"
+              prepend-icon="mdi-package-down"
+              class="flex-grow-1"
+            >
               <v-divider />
-              <v-tabs v-model="samplingTab" mandatory grow>
-                <v-tab text="New" prepend-icon="mdi-plus" variant="tonal" value="new"></v-tab>
-                <v-tab text="Search" prepend-icon="mdi-magnify" variant="tonal" value="search" />
-              </v-tabs>
               <v-card-text>
-                <v-tabs-window v-model="samplingTab">
-                  <v-tabs-window-item value="new" class="d-flex flex-column ga-2">
-                    <SamplingCoreFields v-model="sampling" />
-                  </v-tabs-window-item>
-                  <v-tabs-window-item value="search"></v-tabs-window-item>
-                </v-tabs-window>
+                <SamplingCoreFields v-model:sampling="sampling.model" />
               </v-card-text>
             </v-card>
           </div>
         </v-col>
         <v-col cols="12" lg="6">
-          <v-card height="500" class="d-flex flex-column">
-            <ItemLocationMap
-              v-model:item="sampling"
-              :marker-options="{
-                draggable: true
-              }"
+          <v-card height="100%" :min-height="600" class="d-flex flex-column">
+            <NearbyStationsMap
+              ref="locationMap"
+              v-model:item="mapItem"
+              v-model:selection="map.selection"
+              :nearby-cells="map.nearbyCells"
+              :nearby-sampling-cells="map.nearbySamplingCells"
+              :proximity-radius="sampling.existing ? 0 : map.proximityRadius"
+              no-popups
+              :marker-options="{ draggable: !sampling.existing }"
               class="flex-grow-1"
             />
           </v-card>
         </v-col>
       </v-row>
+      <v-row v-if="!sampling.existing && map.nearbyCells?.length">
+        <v-col>
+          <SamplingCandidatesCard
+            v-model:proximity-radius="map.proximityRadius"
+            v-model:selected-sampling-id="candidates.selectedSamplingId"
+            :candidates
+            @browse-cluster="actions.browseCluster"
+            @copy-position="actions.copyPosition"
+            @use-sampling="sampling.existing = $event"
+          />
+        </v-col>
+      </v-row>
+      <v-row v-if="!sampling.existing">
+        <v-col>
+          <SamplingMetadataForm
+            v-model:sampling="sampling.model"
+            v-model:manual-location="sampling.manualLocation"
+            v-model:sections="sampling.sections"
+            @resolving="sampling.resolvingLocation = $event"
+          />
+        </v-col>
+      </v-row>
       <v-row>
         <v-col>
-          <v-card title="Sampling details" prepend-icon="mdi-package-variant">
+          <v-card
+            title="Occurrences"
+            subtitle="Identified organisms at the sampling site"
+            prepend-icon="mdi-package-variant"
+          >
             <v-divider />
-            <v-card-text fluid class="d-flex flex-column ga-8">
-              <SiteFormLocationField
-                v-model:country_code="sampling.site.country_code"
-                v-model:locality="sampling.site.locality"
-                :coordinates="sampling.coordinates"
-                variant="outlined"
-                class="border-md"
-              />
-
-              <TaxonPicker
-                v-model="sampling.target_taxa"
-                label="Target taxa"
-                item-value="name"
-                multiple
-                chips
-                closable-chips
-                clearable
-              />
-              <TogglableFormCard title="Protocol" subtitle="Details about the sampling protocol">
-                <v-container fluid>
-                  <v-row>
-                    <v-col cols="12" sm="6">
-                      <FixativePicker
-                        label="Fixatives"
-                        v-model="sampling.fixatives"
-                        multiple
-                        return-object
-                        chips
-                        closable-chips
-                        clearable
-                      />
-                    </v-col>
-                    <v-col cols="12" sm="6">
-                      <SamplingMethodPicker
-                        label="Sampling methods"
-                        v-model="sampling.methods"
-                        multiple
-                        return-object
-                        chips
-                        closable-chips
-                        clearable
-                      />
-                    </v-col>
-                  </v-row>
-                  <v-row>
-                    <v-col cols="12" md="6">
-                      <v-combobox
-                        label="Performed by"
-                        v-model.trim="sampling.performed_by"
-                        multiple
-                        chips
-                        closable-chips
-                      />
-                    </v-col>
-                    <v-col cols="12" md="6">
-                      <HoursMinutesInput
-                        label="Duration"
-                        class="mt-2"
-                        v-model="sampling.duration"
-                        clearable
-                      />
-                    </v-col>
-                  </v-row>
-                </v-container>
-              </TogglableFormCard>
-
-              <TogglableFormCard
-                title="Habitat and access points"
-                subtitle="Environmental context of the sampling site"
-              >
-                <v-row>
-                  <v-col cols="12" sm="6">
-                    <!-- <HabitatPicker
-                      v-model="sampling.habitats"
-                      label="Habitat tags"
-                      item-value="label"
-                    /> -->
-                  </v-col>
-                  <v-col cols="12" sm="6">
-                    <AccessPointsPicker
-                      v-model="sampling.access_points"
-                      label="Access points"
-                      hint="Pick existing terms already in use, or enter new terms"
-                      persistent-hint
-                      clearable
-                    />
-                  </v-col>
-                </v-row>
-              </TogglableFormCard>
-
-              <v-textarea v-model="sampling.comments" label="Sampling comments" />
-
-              <!-- :schema -->
-              <!-- v-model:user_defined_locality="sampling.site.user_defined_locality" -->
-              <!-- <v-row>
-                <v-col>
-                  <TaxonPicker
-                    v-model="model.target_taxa"
-                    v-bind="schema('target_taxa')"
-                    label="Target taxa"
-                    item-value="name"
-                    return-object
-                    multiple
-                    chips
-                    closable-chips
-                    clearable
+            <v-alert
+              v-if="occurrences.duplicates.length"
+              class="ma-3"
+              type="warning"
+              variant="tonal"
+              title="Already recorded in this sampling"
+              :text="`The following taxa will be skipped: ${occurrences.duplicates.map(({ name }) => name).join(', ')}.`"
+            />
+            <template v-if="occurrenceTabs.length">
+              <v-tabs v-model="occurrenceTab">
+                <v-tab
+                  v-for="tab in occurrenceTabs"
+                  :key="tab.id"
+                  :value="tab.id"
+                  :text="tab.label"
+                >
+                  <template #prepend>
+                    <v-badge v-if="tab.type === 'new'" color="success" inline icon="mdi-plus" />
+                    <v-icon v-else icon="mdi-circle-medium" color="purple" />
+                  </template>
+                </v-tab>
+              </v-tabs>
+              <v-divider />
+              <v-tabs-window v-model="occurrenceTab">
+                <v-tabs-window-item v-for="tab in occurrenceTabs" :key="tab.id" :value="tab.id">
+                  <OccurrenceForm
+                    v-if="tab.type === 'new'"
+                    v-model="tab.entry.model"
+                    v-model:sections="tab.entry.sections"
+                    :taxon="tab.entry.taxon"
+                    locked-taxon
                   />
-                </v-col>
-              </v-row> -->
+                  <ExistingOccurrenceDetails v-else :id="tab.id" />
+                </v-tabs-window-item>
+              </v-tabs-window>
+            </template>
+            <v-card-text v-else>
+              {{
+                sampling.existing
+                  ? 'Select a taxon to add an occurrence.'
+                  : 'No taxa selected. A new sampling can be registered without occurrences.'
+              }}
             </v-card-text>
           </v-card>
         </v-col>
       </v-row>
-      <v-row>
-        <v-col>
-          <v-card title="Occurrences" class="" prepend-icon="mdi-package-variant">
-            <v-divider />
-            <v-tabs>
-              <v-tab variant="tonal" text="Occurrence #1"></v-tab>
-              <v-tab prepend-icon="mdi-plus" text="Add"></v-tab>
-            </v-tabs>
-            <v-divider />
-            <OccurrenceForm v-model="occurrence" />
-          </v-card>
-        </v-col>
-      </v-row>
     </v-container>
+    <OccurrenceCreationSummary
+      v-model="submission.summary"
+      :submitting="submission.busy"
+      @confirm="submission.confirm"
+    />
   </v-card>
 </template>
 
 <script setup lang="ts">
-import { SamplingInput } from '@/api'
-import OccurrenceForm, { OccurrenceModel } from '@/components/forms/occurrence/OccurrenceForm.vue'
-import TogglableFormCard from '@/components/forms/occurrence/TogglableFormCard.vue'
+import { TaxonRank } from '@/api'
+import OccurrenceForm from '@/components/forms/occurrence/OccurrenceForm.vue'
 import SamplingCoreFields from '@/components/forms/sampling/SamplingCoreFields.vue'
-import SiteFormLocationField from '@/components/forms/SiteFormLocationField.vue'
-import HoursMinutesInput from '@/components/toolkit/forms/HoursMinutesInput.vue'
-import ItemLocationMap from '@/features/cartography/components/ItemLocationMap.vue'
-import AccessPointsPicker from '@/features/occurrences/components/sampling/AccessPointsPicker.vue'
-import FixativePicker from '@/features/registries/components/FixativePicker.vue'
-import SamplingMethodPicker from '@/features/registries/components/SamplingMethodPicker.vue'
+import SamplingMetadataForm from '@/components/forms/sampling/SamplingMetadataForm.vue'
+import NearbyStationsMap from '@/features/cartography/components/NearbyStationsMap.vue'
+import ExistingOccurrenceDetails from '@/features/occurrences/components/ExistingOccurrenceDetails.vue'
 import TaxonPicker from '@/features/taxonomy/components/TaxonPicker.vue'
 import { SamplingModel } from '@/models'
-import { ref } from 'vue'
+import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import type { ComponentExposed } from 'vue-component-type-helpers'
+import OccurrenceCreationResult from '../components/OccurrenceCreationResult.vue'
+import OccurrenceCreationSummary from '../components/OccurrenceCreationSummary.vue'
+import SamplingCandidatesCard from '../components/SamplingCandidatesCard.vue'
+import SamplingCard from '../components/SamplingCard.vue'
+import { useOccurrenceDraft } from '../composables/useOccurrenceDraft'
+import { useSamplingCandidates } from '../composables/useSamplingCandidates'
 
-type SamplingTab = 'new' | 'search'
-const samplingTab = ref<SamplingTab>('new')
-
-const sampling = defineModel<SamplingModel.SamplingModel>('sampling', {
-  default: (): SamplingModel.SamplingModel => ({
-    site: {},
-    coordinates: {}
-  })
+const samplingModel = defineModel<SamplingModel.SamplingModel>('sampling', {
+  default: (): SamplingModel.SamplingModel => reactive(SamplingModel.initialModel())
 })
 
-const occurrence = defineModel<OccurrenceModel>('occurrence', {
-  default: (): OccurrenceModel => ({
-    identification: { identified_on: { date: {}, precision: 'day' } }
-  })
+const { sampling, occurrences, submission } = useOccurrenceDraft(samplingModel)
+
+// The map can replace the item or mutate its coordinates directly. While viewing an
+// existing sampling, isolate both the saved location and the unfinished draft from edits.
+const mapItem = computed<SamplingModel.SamplingModel>({
+  get() {
+    const existing = sampling.existing
+    if (!existing) return sampling.model
+    return {
+      site: { name: existing.site.name },
+      coordinates: { ...existing.coordinates }
+    }
+  },
+  set(item) {
+    if (!sampling.existing) sampling.model = item
+  }
+})
+
+const locationMap =
+  useTemplateRef<ComponentExposed<typeof NearbyStationsMap<SamplingModel.SamplingModel>>>(
+    'locationMap'
+  )
+const { map, candidates, actions } = useSamplingCandidates(samplingModel, (cell) =>
+  locationMap.value?.selectCell(cell)
+)
+
+const occurrenceTab = ref<string>()
+const occurrenceTabs = computed(() => [
+  ...(sampling.existing?.occurrences ?? []).map(({ id, identification }) => ({
+    type: 'existing' as const,
+    id,
+    label: identification.taxon.name
+  })),
+  ...occurrences.entries.map((entry) => ({
+    type: 'new' as const,
+    id: `new-${entry.taxon.id}`,
+    label: entry.taxon.name,
+    entry
+  }))
+])
+
+watch(occurrenceTabs, (tabs) => {
+  // Keep the active tab when possible, then prefer an editable draft over a saved occurrence.
+  if (!tabs.some((tab) => tab.id === occurrenceTab.value)) {
+    occurrenceTab.value = (tabs.find((tab) => tab.type === 'new') ?? tabs[0])?.id
+  }
 })
 </script>
-
-<style scoped lang="scss"></style>

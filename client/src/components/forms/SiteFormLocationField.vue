@@ -51,11 +51,7 @@
       </div>
     </template>
     <v-card-text v-if="user_defined_locality || Coordinates.isValidCoordinates(coordinates)">
-      <v-progress-linear
-        v-if="reverseGeocodeIsPending || countryIsPending"
-        indeterminate
-        color="primary"
-      />
+      <v-progress-linear v-if="resolving" indeterminate color="primary" />
       <template v-if="!status?.available || user_defined_locality">
         <div class="text-caption mb-3"></div>
         <v-row>
@@ -63,6 +59,7 @@
             <v-text-field
               label="Locality"
               v-model.trim="locality"
+              @update:model-value="user_defined_locality = true"
               persistent-placeholder
               :hint="
                 user_defined_locality
@@ -75,7 +72,8 @@
           </v-col>
           <v-col cols="12" sm="6">
             <CountryPicker
-              v-model="country_code"
+              :model-value="country_code ?? undefined"
+              @update:model-value="setManualCountry"
               item-value="code"
               v-bind="schema('country_code')"
               clearable
@@ -97,36 +95,37 @@ import { useSchemaBinding } from '@/composables/schema'
 import { Coordinates } from '@/features/cartography/coordinates'
 import { useGeoapify } from '@/stores/geoapify'
 import { useQuery } from '@tanstack/vue-query'
-import { computed, unref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
+import { computed, watch } from 'vue'
 
 const locality = defineModel<string | null | undefined>('locality', { required: true })
 const country_code = defineModel<string | null | undefined>('country_code', { required: true })
 const user_defined_locality = defineModel<boolean | undefined>('user_defined_locality')
+const emit = defineEmits<{ resolving: [value: boolean] }>()
 
 const { variant, coordinates } = defineProps<{
   variant?: 'outlined' | 'flat' | 'tonal' | 'text'
   coordinates: Partial<Coordinates>
 }>()
 
-const { reverseGeocodeQuery, status } = useGeoapify()
+const geoapify = useGeoapify()
+const { status, statusPending } = storeToRefs(geoapify)
+const automatic = computed(
+  () => !user_defined_locality.value && Coordinates.isValidCoordinates(coordinates)
+)
 
 const {
   data: reverseGeocodeResult,
-  error,
   isFetching: reverseGeocodeIsPending,
   refetch: refetchReverseGeoCode
-} = reverseGeocodeQuery(coordinates, {
-  staleTime: Infinity,
-  enabled: computed(() => !user_defined_locality.value)
-})
-
-watch(reverseGeocodeIsPending, (isPending, wasPending) => {
-  if (!isPending && wasPending) {
-    locality.value = reverseGeocodeResult.value
-      ? Geoapify.Result.toLocality(reverseGeocodeResult.value)
-      : null
+} = geoapify.reverseGeocodeQuery(
+  // Copying a position replaces the entire coordinates object. Keep the query key in sync.
+  computed(() => coordinates),
+  {
+    staleTime: Infinity,
+    enabled: automatic
   }
-})
+)
 
 const {
   data: countryFromCoords,
@@ -134,29 +133,46 @@ const {
   refetch: refetchCountry
 } = useQuery(
   computed(() => ({
-    enabled: !user_defined_locality.value && Coordinates.isValidCoordinates(coordinates),
+    enabled: automatic.value,
     staleTime: Infinity,
     ...coordinatesToCountryOptions({
       query: {
-        latitude: coordinates?.latitude ?? 0,
-        longitude: coordinates?.longitude ?? 0
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude
       }
     })
   }))
 )
 
-function useCountryFromCoords() {
-  country_code.value = unref(countryFromCoords)?.code ?? null
+function setManualCountry(code: string | null) {
+  user_defined_locality.value = true
+  country_code.value = code ?? undefined
 }
 
 const { schema } = useSchemaBinding($SiteInput)
 
+const resolving = computed(
+  () =>
+    automatic.value &&
+    (statusPending.value || reverseGeocodeIsPending.value || countryIsPending.value)
+)
+watch(resolving, (value) => emit('resolving', value), { immediate: true })
+
+// Watch query data directly so returning to a cached position also updates the form.
+// A late response must never overwrite a manual edit.
 watch(
-  countryIsPending,
-  (isPending, wasPending) => wasPending && !isPending && useCountryFromCoords()
+  [automatic, reverseGeocodeResult, countryFromCoords, user_defined_locality],
+  ([enabled, result, country, manual]) => {
+    if (manual) return
+    locality.value =
+      enabled && result ? (Geoapify.Result.toLocality(result) ?? undefined) : undefined
+    country_code.value = enabled ? country?.code : undefined
+  },
+  { immediate: true }
 )
 
 function refetch() {
+  user_defined_locality.value = false
   refetchReverseGeoCode()
   refetchCountry()
 }

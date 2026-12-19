@@ -3,14 +3,19 @@
     <v-card title="Identification" class="small-card-title border-md" variant="outlined">
       <v-divider></v-divider>
       <v-card-text>
-        <IdentificationFormFields v-model="model.identification" :mode :errors />
+        <IdentificationFormFields
+          v-model="model.identification"
+          :mode
+          :errors
+          :taxon
+          :locked-taxon="lockedTaxon"
+        />
       </v-card-text>
     </v-card>
     <TogglableFormCard
       title="Content"
       subtitle="Quantity and composition of specimens in the sample"
-      v-model="hasContent"
-      @update:model-value="(v) => (model.quantity = v ? model.quantity : undefined)"
+      v-model="sections.content"
     >
       <v-card-text>
         <v-row>
@@ -28,6 +33,8 @@
               v-model="model.content_description"
               label="Content description"
               placeholder="e.g. 3 males, 5 females"
+              hint="Optional description of the content of the sample"
+              persistent-hint
               v-bind="schema('content_description')"
             />
           </v-col>
@@ -38,8 +45,7 @@
     <TogglableFormCard
       title="References"
       subtitle="Literature that relates to the occurrence"
-      v-model="hasReferences"
-      @update:model-value="(v) => (model.published_in = v ? model.published_in : undefined)"
+      v-model="sections.references"
     >
       <v-card-text>
         <ArticlesPicker
@@ -92,15 +98,10 @@
     <TogglableFormCard
       title="Datasets"
       subtitle="Optionally add the new occurrence to one or more datasets"
-      v-model="withDatasets"
-      @update:model-value="(v) => (model.datasets = v ? model.datasets : [])"
+      v-model="sections.datasets"
     >
       <v-card-text>
-        <DatasetPicker label="" multiple clearable>
-          <template #append>
-            <v-btn text="New" prepend-icon="mdi-plus" variant="tonal" rounded="md"></v-btn>
-          </template>
-        </DatasetPicker>
+        <DatasetPicker v-model="model.datasets" label="" multiple clearable with-form />
       </v-card-text>
     </TogglableFormCard>
 
@@ -112,6 +113,7 @@
           v-model.trim="model.comments"
           v-bind="schema('comments')"
           hint="Additional information about the occurrence, e.g. preservation state, associated organisms, etc."
+          persistent-hint
         ></v-textarea>
       </v-col>
     </v-row>
@@ -119,33 +121,25 @@
 </template>
 
 <script setup lang="ts">
-import { $OccurrenceInput, OccurrenceInput, SamplingInput } from '@/api'
-import IdentificationFormFields, {
-  IdentificationModel
-} from '@/components/forms/occurrence/IdentificationFormFields.vue'
+import { $OccurrenceInput, type Taxon } from '@/api'
+import { initialModel, type OccurrenceModel, type OccurrenceSections } from '@/models/occurrence'
+import IdentificationFormFields from '@/components/forms/occurrence/IdentificationFormFields.vue'
 import QuantityPicker from '@/components/forms/occurrence/QuantityPicker.vue'
 import { useSchemaBinding } from '@/composables/schema'
 import DatasetPicker from '@/features/datasets/components/DatasetPicker.vue'
 import ArticlesPicker from '@/features/registries/components/ArticlesPicker.vue'
 import { FormProps } from '@/lib/mutations'
 import { reactiveComputed } from '@vueuse/core'
-import { ref } from 'vue'
 import CollectionField from './CollectionField.vue'
 import TogglableFormCard from './TogglableFormCard.vue'
 
-export type OccurrenceModel = Omit<OccurrenceInput, 'identification'> & {
-  identification: IdentificationModel
-  sampling_id?: UUID
-  sampling?: SamplingInput
-}
+const model = defineModel<OccurrenceModel>({ default: () => initialModel() })
 
-const model = defineModel<OccurrenceModel>({
-  default: (): OccurrenceModel => ({
-    identification: { identified_on: { date: {}, precision: 'day' } }
-  })
-})
-
-const { mode = 'Create' } = defineProps<FormProps>()
+const {
+  mode = 'Create',
+  taxon,
+  lockedTaxon
+} = defineProps<FormProps & { taxon?: Taxon; lockedTaxon?: boolean }>()
 
 const { schema } = reactiveComputed(() => useSchemaBinding($OccurrenceInput))
 
@@ -156,9 +150,7 @@ function addCollection() {
   model.value.collections.push({ name: '' })
 }
 
-const hasContent = ref(false)
-const hasReferences = ref(false)
-const withDatasets = ref(false)
+const sections = defineModel<OccurrenceSections>('sections', { required: true })
 </script>
 
 <style scoped lang="scss"></style>
