@@ -295,7 +295,7 @@ func (s *OccurrenceStore) listH3CellsWithSummaryAtResolution(ctx context.Context
 	stmt := SELECT(
 		h3Cell.AS("h3_index"),
 		COUNT(DISTINCT(table.Occurrences.ID)).AS("occurrences_count"),
-		COUNT(DISTINCT(table.Occurrences.SamplingID)).AS("samplings_count"),
+		COUNT(DISTINCT(table.Samplings.ID)).AS("samplings_count"),
 		Raw(`
 			COUNT(DISTINCT ancestor.id)
 			FILTER (WHERE ancestor.rank = 'species')

@@ -26,7 +26,7 @@
         ></OccurrenceSunburst>
       </v-col>
       <v-col cols="12" lg="6">
-        <CountryOverview></CountryOverview>
+        <GeographicOverview />
       </v-col>
     </v-row>
   </v-container>
@@ -38,7 +38,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { MdPreview } from 'md-editor-v3'
 import 'md-editor-v3/lib/preview.css'
 import { useTheme } from 'vuetify'
-import CountryOverview from '../components/CountryOverview.vue'
+import GeographicOverview from '../components/GeographicOverview.vue'
 // import DatasetsDrawer from '../components/DatasetsDrawer.vue'
 import OccurrenceSunburst from '../components/OccurrenceSunburst.vue'
 import {

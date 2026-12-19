@@ -417,7 +417,7 @@ const { hexgridLayer, colorScale, colorDomain } = useHexgridLayer<HexData>(
 
 const { data: hexMarkersData } = useQuery(
   computed(() => ({
-    enabled: !!hexgrid?.active,
+    enabled: !!hexgrid?.active && hexgrid.markers.minZoomMode !== 'never',
     ...listOccurrencesH3Options({
       query: hexgrid
         ? hexgrid.mode === 'occurrences'
