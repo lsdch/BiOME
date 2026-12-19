@@ -1190,6 +1190,15 @@ export type TaxonWithFullLineage = {
   status: TaxonStatus
 }
 
+export type TemporalOverviewItem = {
+  occurrences_count: number
+  samplings_count: number
+  /**
+   * Sampling year, omitted for undated samplings.
+   */
+  year?: number
+}
+
 export type UpsertMailingParams = {
   /**
    * A URL to the JSON Schema for this object.
@@ -3672,6 +3681,31 @@ export type OccurrencesTaxaOverviewResponses = {
 
 export type OccurrencesTaxaOverviewResponse =
   OccurrencesTaxaOverviewResponses[keyof OccurrencesTaxaOverviewResponses]
+
+export type TemporalOverviewData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/occurrences/temporal-overview'
+}
+
+export type TemporalOverviewErrors = {
+  /**
+   * Internal Server Error
+   */
+  500: AppError
+}
+
+export type TemporalOverviewError = TemporalOverviewErrors[keyof TemporalOverviewErrors]
+
+export type TemporalOverviewResponses = {
+  /**
+   * OK
+   */
+  200: Array<TemporalOverviewItem>
+}
+
+export type TemporalOverviewResponse = TemporalOverviewResponses[keyof TemporalOverviewResponses]
 
 export type LoadDatasetsForOccurrenceData = {
   body?: never

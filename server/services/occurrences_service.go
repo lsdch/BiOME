@@ -331,6 +331,18 @@ func (s *OccurrencesService) loadOccurrenceMetadata(ctx context.Context, q db.Qu
 	return models.NewOccurrenceMetadata(codeHistory, references, datasets, collections, importBatch), nil
 }
 
+func (s *OccurrencesService) TemporalOverview(ctx context.Context, q db.Querier) ([]models.TemporalOverviewItem, error) {
+	rows, err := q.Queries().OccurrencesByYearOverview(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]models.TemporalOverviewItem, len(rows))
+	for i, row := range rows {
+		items[i] = models.TemporalOverviewItem{Year: row.Year, SamplingsCount: row.SamplingsCount, OccurrencesCount: row.OccurrencesCount}
+	}
+	return items, nil
+}
+
 func (s *OccurrencesService) OccurrencesByTaxaOverview(ctx context.Context, q db.Querier) ([]models.OccurrenceOverviewItem, error) {
 	overview, err := q.Queries().OccurrencesByTaxaOverview(ctx)
 	if err != nil {

@@ -304,6 +304,9 @@ import type {
   SetDashboardMessageData,
   SetDashboardMessageError,
   SetDashboardMessageResponse,
+  TemporalOverviewData,
+  TemporalOverviewError,
+  TemporalOverviewResponse,
   TestSmtpConnectionData,
   TestSmtpConnectionError,
   TestSmtpConnectionResponse,
@@ -2645,6 +2648,31 @@ export const occurrencesTaxaOverviewOptions = (options?: Options<OccurrencesTaxa
       return data
     },
     queryKey: occurrencesTaxaOverviewQueryKey(options)
+  })
+
+export const temporalOverviewQueryKey = (options?: Options<TemporalOverviewData>) =>
+  createQueryKey('temporalOverview', options)
+
+/**
+ * Count occurrences and samplings by sampling year
+ */
+export const temporalOverviewOptions = (options?: Options<TemporalOverviewData>) =>
+  queryOptions<
+    TemporalOverviewResponse,
+    TemporalOverviewError,
+    TemporalOverviewResponse,
+    ReturnType<typeof temporalOverviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await OccurrencesService.temporalOverview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+      })
+      return data
+    },
+    queryKey: temporalOverviewQueryKey(options)
   })
 
 export const loadDatasetsForOccurrenceQueryKey = (

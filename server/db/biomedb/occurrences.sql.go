@@ -784,6 +784,43 @@ func (q *Queries) OccurrencesByTaxaOverview(ctx context.Context) ([]OccurrencesB
 	return items, nil
 }
 
+const occurrencesByYearOverview = `-- name: OccurrencesByYearOverview :many
+SELECT
+    COALESCE(EXTRACT(YEAR FROM s.event_date), 0)::int AS year,
+    COUNT(DISTINCT s.id) AS samplings_count,
+    COUNT(o.id) AS occurrences_count
+FROM samplings s
+LEFT JOIN occurrences o ON o.sampling_id = s.id
+GROUP BY 1
+ORDER BY 1
+`
+
+type OccurrencesByYearOverviewRow struct {
+	Year             int32 `json:"year"`
+	SamplingsCount   int64 `json:"samplings_count"`
+	OccurrencesCount int64 `json:"occurrences_count"`
+}
+
+func (q *Queries) OccurrencesByYearOverview(ctx context.Context) ([]OccurrencesByYearOverviewRow, error) {
+	rows, err := q.db.Query(ctx, occurrencesByYearOverview)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OccurrencesByYearOverviewRow{}
+	for rows.Next() {
+		var i OccurrencesByYearOverviewRow
+		if err := rows.Scan(&i.Year, &i.SamplingsCount, &i.OccurrencesCount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const occurrencesGroupsH3 = `-- name: OccurrencesGroupsH3 :many
 WITH base_taxa AS (
     SELECT id

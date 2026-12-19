@@ -230,6 +230,12 @@ func CollectionFromDB(c biomedb.OccurrenceCollection) Collection {
 	}
 }
 
+type TemporalOverviewItem struct {
+	Year             int32 `json:"year,omitempty" doc:"Sampling year, omitted for undated samplings."`
+	SamplingsCount   int64 `json:"samplings_count"`
+	OccurrencesCount int64 `json:"occurrences_count"`
+}
+
 // OccurrenceOverviewItem is a representation of the occurrences count for one taxon
 type OccurrenceOverviewItem struct {
 	ID          uuid.UUID           `json:"id"`

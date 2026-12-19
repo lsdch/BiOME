@@ -3239,6 +3239,28 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppError"
       x-policy: {}
+  /occurrences/temporal-overview:
+    get:
+      tags:
+      - Occurrences
+      summary: Count occurrences and samplings by sampling year
+      operationId: TemporalOverview
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TemporalOverviewItem"
+        "500":
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+      x-policy: {}
   /occurrences/{ulid}/datasets:
     get:
       tags:
@@ -6955,6 +6977,23 @@ components:
       - name
       - rank
       - status
+    TemporalOverviewItem:
+      type: object
+      additionalProperties: false
+      properties:
+        occurrences_count:
+          type: integer
+          format: int64
+        samplings_count:
+          type: integer
+          format: int64
+        year:
+          type: integer
+          description: Sampling year, omitted for undated samplings.
+          format: int32
+      required:
+      - samplings_count
+      - occurrences_count
     UpsertMailingParams:
       type: object
       additionalProperties: false

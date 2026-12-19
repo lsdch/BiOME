@@ -326,6 +326,9 @@ import type {
   SetDashboardMessageData,
   SetDashboardMessageErrors,
   SetDashboardMessageResponses,
+  TemporalOverviewData,
+  TemporalOverviewErrors,
+  TemporalOverviewResponses,
   TestSmtpConnectionData,
   TestSmtpConnectionErrors,
   TestSmtpConnectionResponses,
@@ -2679,6 +2682,30 @@ export class OccurrencesService {
         }
       ],
       url: '/occurrences/taxa-overview',
+      ...options
+    })
+  }
+
+  /**
+   * Count occurrences and samplings by sampling year
+   */
+  public static temporalOverview<ThrowOnError extends boolean = false>(
+    options?: Options<TemporalOverviewData, ThrowOnError>
+  ): RequestResult<TemporalOverviewResponses, TemporalOverviewErrors, ThrowOnError> {
+    return (options?.client ?? client).get<
+      TemporalOverviewResponses,
+      TemporalOverviewErrors,
+      ThrowOnError
+    >({
+      security: [
+        { scheme: 'bearer', type: 'http' },
+        {
+          in: 'cookie',
+          name: 'auth_token',
+          type: 'apiKey'
+        }
+      ],
+      url: '/occurrences/temporal-overview',
       ...options
     })
   }

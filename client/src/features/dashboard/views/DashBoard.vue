@@ -28,6 +28,9 @@
       <v-col cols="12" lg="6">
         <GeographicOverview />
       </v-col>
+      <v-col cols="12">
+        <TemporalOverview />
+      </v-col>
     </v-row>
   </v-container>
   <!-- <DatasetsDrawer /> -->
@@ -39,6 +42,7 @@ import { MdPreview } from 'md-editor-v3'
 import 'md-editor-v3/lib/preview.css'
 import { useTheme } from 'vuetify'
 import GeographicOverview from '../components/GeographicOverview.vue'
+import TemporalOverview from '../components/TemporalOverview.vue'
 // import DatasetsDrawer from '../components/DatasetsDrawer.vue'
 import OccurrenceSunburst from '../components/OccurrenceSunburst.vue'
 import {

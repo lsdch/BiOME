@@ -450,3 +450,13 @@ WHERE @orphan_sampling::boolean = true
                 WHERE o.sampling_id = deleted_occurrences.sampling_id
             )
     );
+
+-- name: OccurrencesByYearOverview :many
+SELECT
+    COALESCE(EXTRACT(YEAR FROM s.event_date), 0)::int AS year,
+    COUNT(DISTINCT s.id) AS samplings_count,
+    COUNT(o.id) AS occurrences_count
+FROM samplings s
+LEFT JOIN occurrences o ON o.sampling_id = s.id
+GROUP BY 1
+ORDER BY 1;

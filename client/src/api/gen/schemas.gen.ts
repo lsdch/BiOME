@@ -3336,6 +3336,27 @@ export const $TaxonWithFullLineage = {
   type: 'object'
 } as const
 
+export const $TemporalOverviewItem = {
+  additionalProperties: false,
+  properties: {
+    occurrences_count: {
+      format: 'int64',
+      type: 'integer'
+    },
+    samplings_count: {
+      format: 'int64',
+      type: 'integer'
+    },
+    year: {
+      description: 'Sampling year, omitted for undated samplings.',
+      format: 'int32',
+      type: 'integer'
+    }
+  },
+  required: ['samplings_count', 'occurrences_count'],
+  type: 'object'
+} as const
+
 export const $UpsertMailingParams = {
   additionalProperties: false,
   properties: {
