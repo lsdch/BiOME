@@ -460,3 +460,19 @@ FROM samplings s
 LEFT JOIN occurrences o ON o.sampling_id = s.id
 GROUP BY 1
 ORDER BY 1;
+
+-- name: GetDashboardSummary :one
+SELECT
+    o.occurrences_count,
+    s.samplings_count,
+    o.taxa_count,
+    (SELECT COUNT(*) FROM datasets WHERE is_public) AS datasets_count,
+    s.countries_count
+FROM (
+    SELECT COUNT(*) AS occurrences_count, COUNT(DISTINCT taxon_id) AS taxa_count
+    FROM occurrences
+) o
+CROSS JOIN (
+    SELECT COUNT(*) AS samplings_count, COUNT(DISTINCT site_country_code) AS countries_count
+    FROM samplings
+) s;

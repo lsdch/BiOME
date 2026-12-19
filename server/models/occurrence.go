@@ -230,6 +230,8 @@ func CollectionFromDB(c biomedb.OccurrenceCollection) Collection {
 	}
 }
 
+type DashboardSummary biomedb.GetDashboardSummaryRow
+
 type TemporalOverviewItem struct {
 	Year             int32 `json:"year,omitempty" doc:"Sampling year, omitted for undated samplings."`
 	SamplingsCount   int64 `json:"samplings_count"`

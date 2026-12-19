@@ -109,6 +109,9 @@ import type {
   GetDashboardMessageData,
   GetDashboardMessageError,
   GetDashboardMessageResponse,
+  GetDashboardSummaryData,
+  GetDashboardSummaryError,
+  GetDashboardSummaryResponse,
   GetDatasetByIdData,
   GetDatasetByIdError,
   GetDatasetByIdResponse,
@@ -2168,6 +2171,31 @@ export const listCollectionNamesOptions = (options?: Options<ListCollectionNames
       return data
     },
     queryKey: listCollectionNamesQueryKey(options)
+  })
+
+export const getDashboardSummaryQueryKey = (options?: Options<GetDashboardSummaryData>) =>
+  createQueryKey('getDashboardSummary', options)
+
+/**
+ * Count occurrences, samplings, observed taxa, public datasets and sampled countries
+ */
+export const getDashboardSummaryOptions = (options?: Options<GetDashboardSummaryData>) =>
+  queryOptions<
+    GetDashboardSummaryResponse,
+    GetDashboardSummaryError,
+    GetDashboardSummaryResponse,
+    ReturnType<typeof getDashboardSummaryQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await OccurrencesService.getDashboardSummary({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+      })
+      return data
+    },
+    queryKey: getDashboardSummaryQueryKey(options)
   })
 
 export const exportSamplingsWithOccurrencesQueryKey = (

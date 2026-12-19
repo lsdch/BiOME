@@ -421,6 +421,47 @@ export const $CreateTaxonInput = {
   type: 'object'
 } as const
 
+export const $DashboardSummary = {
+  additionalProperties: false,
+  properties: {
+    $schema: {
+      description: 'A URL to the JSON Schema for this object.',
+      examples: ['/api/v1/schemas/DashboardSummary.json'],
+      format: 'uri',
+      readOnly: true,
+      type: 'string'
+    },
+    countries_count: {
+      format: 'int64',
+      type: 'integer'
+    },
+    datasets_count: {
+      format: 'int64',
+      type: 'integer'
+    },
+    occurrences_count: {
+      format: 'int64',
+      type: 'integer'
+    },
+    samplings_count: {
+      format: 'int64',
+      type: 'integer'
+    },
+    taxa_count: {
+      format: 'int64',
+      type: 'integer'
+    }
+  },
+  required: [
+    'occurrences_count',
+    'samplings_count',
+    'taxa_count',
+    'datasets_count',
+    'countries_count'
+  ],
+  type: 'object'
+} as const
+
 export const $Dataset = {
   additionalProperties: false,
   properties: {

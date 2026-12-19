@@ -2369,6 +2369,26 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppError"
       x-policy: {}
+  /occurrences/dashboard-summary:
+    get:
+      tags:
+      - Occurrences
+      summary: Count occurrences, samplings, observed taxa, public datasets and sampled countries
+      operationId: GetDashboardSummary
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "500":
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+      x-policy: {}
   /occurrences/export:
     get:
       tags:
@@ -4595,6 +4615,38 @@ components:
       - rank
       - status
       - parent_id
+    DashboardSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        $schema:
+          type: string
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          examples:
+          - /api/v1/schemas/DashboardSummary.json
+          readOnly: true
+        countries_count:
+          type: integer
+          format: int64
+        datasets_count:
+          type: integer
+          format: int64
+        occurrences_count:
+          type: integer
+          format: int64
+        samplings_count:
+          type: integer
+          format: int64
+        taxa_count:
+          type: integer
+          format: int64
+      required:
+      - occurrences_count
+      - samplings_count
+      - taxa_count
+      - datasets_count
+      - countries_count
     Dataset:
       type: object
       additionalProperties: false

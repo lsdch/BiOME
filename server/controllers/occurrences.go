@@ -94,6 +94,14 @@ func (c *OccurrenceController) ListOccurrencesAtProximity(ctx context.Context, i
 	return &BodyTransporter[[]*models.SamplingWithOccurrencesAndDistance]{Body: samplings}, nil
 }
 
+func (c *OccurrenceController) GetDashboardSummary(ctx context.Context, input *struct{}) (*BodyTransporter[models.DashboardSummary], error) {
+	summary, err := c.service.GetDashboardSummary(ctx, c.db)
+	if err != nil {
+		return nil, err
+	}
+	return &BodyTransporter[models.DashboardSummary]{Body: summary}, nil
+}
+
 func (c *OccurrenceController) TemporalOverview(ctx context.Context, input *struct{}) (*BodyTransporter[[]models.TemporalOverviewItem], error) {
 	overview, err := c.service.TemporalOverview(ctx, c.db)
 	if err != nil {
@@ -291,6 +299,17 @@ func (c *OccurrenceController) RegisterRoutes(r *router.Router) {
 		},
 		c.CreateOccurrencesAtSampling,
 	).WithAccessPolicy(auth.Role(biomedb.UserRoleContributor)).Register(r)
+
+	router.NewSpec(
+		occurrencesGroup,
+		"GetDashboardSummary",
+		huma.Operation{
+			Method:  http.MethodGet,
+			Path:    "/dashboard-summary",
+			Summary: "Count occurrences, samplings, observed taxa, public datasets and sampled countries",
+		},
+		c.GetDashboardSummary,
+	).WithAccessPolicy(auth.Public()).Register(r)
 
 	router.NewSpec(
 		occurrencesGroup,

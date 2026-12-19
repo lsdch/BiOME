@@ -1,5 +1,5 @@
 <template>
-  <v-card height="600" class="d-flex flex-column">
+  <v-card ref="card" height="600" class="d-flex flex-column">
     <div class="d-flex align-center justify-space-between flex-wrap px-4 py-2 ga-2">
       <span class="text-h6">Geographic distribution</span>
       <v-chip-group v-model="mode" mandatory color="primary">
@@ -61,6 +61,14 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 const mode = ref<HexLayerSpec['mode']>('occurrences')
 const zoom = ref(0)
 const active = ref(true)
+const card = useTemplateRef('card')
+function showSamplings() {
+  active.value = true
+  mode.value = 'samplings'
+  card.value?.$el.scrollIntoView({ block: 'center' })
+}
+defineExpose({ showSamplings })
+
 const map = useTemplateRef('map')
 const spec = makeHexLayer()
 spec.markers.minZoomMode = 'never'

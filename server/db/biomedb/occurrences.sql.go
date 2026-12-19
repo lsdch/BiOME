@@ -192,6 +192,44 @@ func (q *Queries) DeleteOccurrencesOfTaxonLineage(ctx context.Context, orphanSam
 	return err
 }
 
+const getDashboardSummary = `-- name: GetDashboardSummary :one
+SELECT
+    o.occurrences_count,
+    s.samplings_count,
+    o.taxa_count,
+    (SELECT COUNT(*) FROM datasets WHERE is_public) AS datasets_count,
+    s.countries_count
+FROM (
+    SELECT COUNT(*) AS occurrences_count, COUNT(DISTINCT taxon_id) AS taxa_count
+    FROM occurrences
+) o
+CROSS JOIN (
+    SELECT COUNT(*) AS samplings_count, COUNT(DISTINCT site_country_code) AS countries_count
+    FROM samplings
+) s
+`
+
+type GetDashboardSummaryRow struct {
+	OccurrencesCount int64 `json:"occurrences_count"`
+	SamplingsCount   int64 `json:"samplings_count"`
+	TaxaCount        int64 `json:"taxa_count"`
+	DatasetsCount    int64 `json:"datasets_count"`
+	CountriesCount   int64 `json:"countries_count"`
+}
+
+func (q *Queries) GetDashboardSummary(ctx context.Context) (GetDashboardSummaryRow, error) {
+	row := q.db.QueryRow(ctx, getDashboardSummary)
+	var i GetDashboardSummaryRow
+	err := row.Scan(
+		&i.OccurrencesCount,
+		&i.SamplingsCount,
+		&i.TaxaCount,
+		&i.DatasetsCount,
+		&i.CountriesCount,
+	)
+	return i, err
+}
+
 const getOccurrenceByID = `-- name: GetOccurrenceByID :one
 SELECT o.id, o.code, o.sampling_id, o.type_status, o.comments, o.taxon_id, o.verbatim_identification, o.identified_by, o.identification_date, o.identification_date_precision, o.identification_confer, o.identification_addendum, o.content_description, o.quantity_exact, o.quantity_lower, o.quantity_upper, o.sources, o.created_at, o.updated_at, o.import_batch_id,
     s.id, s.source_sampling_hash, s.comments, s.site_code, s.site_name, s.site_locality, s.site_country_code, s.coordinates_precision, s.coordinates, s.latitude, s.longitude, s.altitude, s.event_date, s.event_date_precision, s.performed_by, s.duration, s.access_points, s.import_batch_id, s.h3_index, s.search_vector, s.country_code, s.country_name, s.country_continent, s.country_subcontinent,

@@ -331,6 +331,11 @@ func (s *OccurrencesService) loadOccurrenceMetadata(ctx context.Context, q db.Qu
 	return models.NewOccurrenceMetadata(codeHistory, references, datasets, collections, importBatch), nil
 }
 
+func (s *OccurrencesService) GetDashboardSummary(ctx context.Context, q db.Querier) (models.DashboardSummary, error) {
+	summary, err := q.Queries().GetDashboardSummary(ctx)
+	return models.DashboardSummary(summary), err
+}
+
 func (s *OccurrencesService) TemporalOverview(ctx context.Context, q db.Querier) ([]models.TemporalOverviewItem, error) {
 	rows, err := q.Queries().OccurrencesByYearOverview(ctx)
 	if err != nil {

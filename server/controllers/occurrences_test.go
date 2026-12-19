@@ -14,6 +14,19 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestDashboardSummaryRoute(t *testing.T) {
+	r := router.New(gin.New(), "", huma.DefaultConfig("test", "1"))
+	NewOccurrenceController(nil, nil).RegisterRoutes(&r)
+	spec := r.API.OpenAPI()
+	operation := spec.Paths["/occurrences/dashboard-summary"].Get
+	body := operation.Responses["200"].Content["application/json"].Schema
+	require.Equal(t, "#/components/schemas/DashboardSummary", body.Ref)
+	summary := spec.Components.Schemas.Map()["DashboardSummary"]
+	require.ElementsMatch(t, []string{
+		"occurrences_count", "samplings_count", "taxa_count", "datasets_count", "countries_count",
+	}, summary.Required)
+}
+
 func TestCreateOccurrencesRoutesAcceptNonEmptyBatches(t *testing.T) {
 	r := router.New(gin.New(), "", huma.DefaultConfig("test", "1"))
 	NewOccurrenceController(nil, nil).RegisterRoutes(&r)

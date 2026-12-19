@@ -164,6 +164,18 @@ export type CreateTaxonInput = {
   status: TaxonStatus
 }
 
+export type DashboardSummary = {
+  /**
+   * A URL to the JSON Schema for this object.
+   */
+  readonly $schema?: string
+  countries_count: number
+  datasets_count: number
+  occurrences_count: number
+  samplings_count: number
+  taxa_count: number
+}
+
 export type Dataset = {
   created_at: Date
   description?: string
@@ -3298,6 +3310,32 @@ export type ListCollectionNamesResponses = {
 
 export type ListCollectionNamesResponse =
   ListCollectionNamesResponses[keyof ListCollectionNamesResponses]
+
+export type GetDashboardSummaryData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/occurrences/dashboard-summary'
+}
+
+export type GetDashboardSummaryErrors = {
+  /**
+   * Internal Server Error
+   */
+  500: AppError
+}
+
+export type GetDashboardSummaryError = GetDashboardSummaryErrors[keyof GetDashboardSummaryErrors]
+
+export type GetDashboardSummaryResponses = {
+  /**
+   * OK
+   */
+  200: DashboardSummary
+}
+
+export type GetDashboardSummaryResponse =
+  GetDashboardSummaryResponses[keyof GetDashboardSummaryResponses]
 
 export type ExportSamplingsWithOccurrencesData = {
   body?: never

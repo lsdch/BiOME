@@ -131,6 +131,9 @@ import type {
   GetDashboardMessageData,
   GetDashboardMessageErrors,
   GetDashboardMessageResponses,
+  GetDashboardSummaryData,
+  GetDashboardSummaryErrors,
+  GetDashboardSummaryResponses,
   GetDatasetByIdData,
   GetDatasetByIdErrors,
   GetDatasetByIdResponses,
@@ -2390,6 +2393,30 @@ export class OccurrencesService {
         }
       ],
       url: '/occurrences/collection-names',
+      ...options
+    })
+  }
+
+  /**
+   * Count occurrences, samplings, observed taxa, public datasets and sampled countries
+   */
+  public static getDashboardSummary<ThrowOnError extends boolean = false>(
+    options?: Options<GetDashboardSummaryData, ThrowOnError>
+  ): RequestResult<GetDashboardSummaryResponses, GetDashboardSummaryErrors, ThrowOnError> {
+    return (options?.client ?? client).get<
+      GetDashboardSummaryResponses,
+      GetDashboardSummaryErrors,
+      ThrowOnError
+    >({
+      security: [
+        { scheme: 'bearer', type: 'http' },
+        {
+          in: 'cookie',
+          name: 'auth_token',
+          type: 'apiKey'
+        }
+      ],
+      url: '/occurrences/dashboard-summary',
       ...options
     })
   }
