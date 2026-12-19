@@ -128,6 +128,15 @@ export type CountrySummary = {
   subcontinent: string
 }
 
+export type CreateOccurrencesBody = {
+  /**
+   * A URL to the JSON Schema for this object.
+   */
+  readonly $schema?: string
+  occurrences: Array<OccurrenceInput>
+  sampling: SamplingInput
+}
+
 export type CreatePublicationParams = {
   /**
    * A URL to the JSON Schema for this object.
@@ -289,15 +298,6 @@ export type FixativeUpdateParams = {
   name?: string
 }
 
-export type FullOccurrenceInput = {
-  /**
-   * A URL to the JSON Schema for this object.
-   */
-  readonly $schema?: string
-  occurrence: OccurrenceInput
-  sampling: SamplingInput
-}
-
 export type GeoapifyCoords = {
   lat: number
   lon: number
@@ -412,7 +412,7 @@ export type IdentificationInput = {
   addendum?: string
   confer: boolean
   identified_by?: Array<string>
-  identified_on: DateWithPrecisionInput
+  identified_on?: DateWithPrecisionInput
   taxon_id: string
   verbatim?: string
 }
@@ -578,10 +578,6 @@ export type Occurrence = {
 }
 
 export type OccurrenceInput = {
-  /**
-   * A URL to the JSON Schema for this object.
-   */
-  readonly $schema?: string
   collections?: Array<CollectionInput>
   comments?: string
   content_description?: string
@@ -649,10 +645,6 @@ export type OccurrenceWithDetails = {
 }
 
 export type OccurrenceWithMetadata = {
-  /**
-   * A URL to the JSON Schema for this object.
-   */
-  readonly $schema?: string
   code: string
   code_history?: Array<CodeHistoryEntry>
   collections?: Array<Collection>
@@ -891,6 +883,7 @@ export type SamplingInput = {
   coordinates: CoordinatesWithPrecision
   duration?: number
   fixatives?: Array<string>
+  habitats?: Array<string>
   methods?: Array<string>
   performed_by?: Array<string>
   performed_on?: DateWithPrecisionInput
@@ -3187,14 +3180,14 @@ export type ListOccurrencesResponses = {
 
 export type ListOccurrencesResponse = ListOccurrencesResponses[keyof ListOccurrencesResponses]
 
-export type CreateOccurrenceData = {
-  body: FullOccurrenceInput
+export type CreateOccurrencesData = {
+  body: CreateOccurrencesBody
   path?: never
   query?: never
   url: '/occurrences'
 }
 
-export type CreateOccurrenceErrors = {
+export type CreateOccurrencesErrors = {
   /**
    * Unprocessable Entity
    */
@@ -3205,16 +3198,16 @@ export type CreateOccurrenceErrors = {
   500: AppError
 }
 
-export type CreateOccurrenceError = CreateOccurrenceErrors[keyof CreateOccurrenceErrors]
+export type CreateOccurrencesError = CreateOccurrencesErrors[keyof CreateOccurrencesErrors]
 
-export type CreateOccurrenceResponses = {
+export type CreateOccurrencesResponses = {
   /**
    * OK
    */
-  200: OccurrenceWithDetails
+  200: Array<OccurrenceWithDetails>
 }
 
-export type CreateOccurrenceResponse = CreateOccurrenceResponses[keyof CreateOccurrenceResponses]
+export type CreateOccurrencesResponse = CreateOccurrencesResponses[keyof CreateOccurrencesResponses]
 
 export type ListSamplingsWithOccurrencesData = {
   body?: never
@@ -3612,16 +3605,16 @@ export type ListOccurrencesAtProximityResponses = {
 export type ListOccurrencesAtProximityResponse =
   ListOccurrencesAtProximityResponses[keyof ListOccurrencesAtProximityResponses]
 
-export type CreateOccurrenceAtSamplingData = {
-  body: OccurrenceInput
+export type CreateOccurrencesAtSamplingData = {
+  body: Array<OccurrenceInput>
   path: {
     id: UUID
   }
   query?: never
-  url: '/occurrences/samplings/{uuid}'
+  url: '/occurrences/samplings/{id}'
 }
 
-export type CreateOccurrenceAtSamplingErrors = {
+export type CreateOccurrencesAtSamplingErrors = {
   /**
    * Unprocessable Entity
    */
@@ -3632,18 +3625,18 @@ export type CreateOccurrenceAtSamplingErrors = {
   500: AppError
 }
 
-export type CreateOccurrenceAtSamplingError =
-  CreateOccurrenceAtSamplingErrors[keyof CreateOccurrenceAtSamplingErrors]
+export type CreateOccurrencesAtSamplingError =
+  CreateOccurrencesAtSamplingErrors[keyof CreateOccurrencesAtSamplingErrors]
 
-export type CreateOccurrenceAtSamplingResponses = {
+export type CreateOccurrencesAtSamplingResponses = {
   /**
    * OK
    */
-  200: OccurrenceWithMetadata
+  200: Array<OccurrenceWithMetadata>
 }
 
-export type CreateOccurrenceAtSamplingResponse =
-  CreateOccurrenceAtSamplingResponses[keyof CreateOccurrenceAtSamplingResponses]
+export type CreateOccurrencesAtSamplingResponse =
+  CreateOccurrencesAtSamplingResponses[keyof CreateOccurrencesAtSamplingResponses]
 
 export type OccurrencesTaxaOverviewData = {
   body?: never

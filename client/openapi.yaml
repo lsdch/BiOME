@@ -2169,13 +2169,13 @@ paths:
     post:
       tags:
       - Occurrences
-      summary: Create a new occurrence with its sampling and taxon
-      operationId: CreateOccurrence
+      summary: Create occurrences at a new sampling point
+      operationId: CreateOccurrences
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/FullOccurrenceInput"
+              $ref: "#/components/schemas/CreateOccurrencesBody"
         required: true
       responses:
         "200":
@@ -2183,7 +2183,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/OccurrenceWithDetails"
+                type: array
+                items:
+                  $ref: "#/components/schemas/OccurrenceWithDetails"
         "422":
           description: Unprocessable Entity
           content:
@@ -3158,12 +3160,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppError"
       x-policy: {}
-  /occurrences/samplings/{uuid}:
+  /occurrences/samplings/{id}:
     post:
       tags:
       - Occurrences
-      summary: Create a new occurrence at a specific sampling point
-      operationId: CreateOccurrenceAtSampling
+      summary: Create occurrences at an existing sampling point
+      operationId: CreateOccurrencesAtSampling
       parameters:
       - name: id
         in: path
@@ -3175,7 +3177,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/OccurrenceInput"
+              type: array
+              items:
+                $ref: "#/components/schemas/OccurrenceInput"
+              minItems: 1
         required: true
       responses:
         "200":
@@ -3183,7 +3188,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/OccurrenceWithMetadata"
+                type: array
+                items:
+                  $ref: "#/components/schemas/OccurrenceWithMetadata"
         "422":
           description: Unprocessable Entity
           content:
@@ -4477,6 +4484,27 @@ components:
       - name
       - continent
       - subcontinent
+    CreateOccurrencesBody:
+      type: object
+      additionalProperties: false
+      properties:
+        $schema:
+          type: string
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          examples:
+          - /api/v1/schemas/CreateOccurrencesBody.json
+          readOnly: true
+        occurrences:
+          type: array
+          items:
+            $ref: "#/components/schemas/OccurrenceInput"
+          minItems: 1
+        sampling:
+          $ref: "#/components/schemas/SamplingInput"
+      required:
+      - sampling
+      - occurrences
     CreatePublicationParams:
       type: object
       additionalProperties: false
@@ -4821,24 +4849,6 @@ components:
       - IsSet
       - Size
       - Filename
-    FullOccurrenceInput:
-      type: object
-      additionalProperties: false
-      properties:
-        $schema:
-          type: string
-          description: A URL to the JSON Schema for this object.
-          format: uri
-          examples:
-          - /api/v1/schemas/FullOccurrenceInput.json
-          readOnly: true
-        occurrence:
-          $ref: "#/components/schemas/OccurrenceInput"
-        sampling:
-          $ref: "#/components/schemas/SamplingInput"
-      required:
-      - occurrence
-      - sampling
     GeoapifyCoords:
       type: object
       additionalProperties: false
@@ -5126,7 +5136,6 @@ components:
         verbatim:
           type: string
       required:
-      - identified_on
       - confer
       - taxon_id
     ImportBatch:
@@ -5595,13 +5604,6 @@ components:
       type: object
       additionalProperties: false
       properties:
-        $schema:
-          type: string
-          description: A URL to the JSON Schema for this object.
-          format: uri
-          examples:
-          - /api/v1/schemas/OccurrenceInput.json
-          readOnly: true
         collections:
           type: array
           items:
@@ -5744,13 +5746,6 @@ components:
       type: object
       additionalProperties: false
       properties:
-        $schema:
-          type: string
-          description: A URL to the JSON Schema for this object.
-          format: uri
-          examples:
-          - /api/v1/schemas/OccurrenceWithMetadata.json
-          readOnly: true
         code:
           type: string
         code_history:
@@ -6254,6 +6249,10 @@ components:
           type: integer
           format: int32
         fixatives:
+          type: array
+          items:
+            type: string
+        habitats:
           type: array
           items:
             type: string

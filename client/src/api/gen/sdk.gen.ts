@@ -15,8 +15,8 @@ import {
   addCuratorToDatasetResponseTransformer,
   createDatasetResponseTransformer,
   createHabitatResponseTransformer,
-  createOccurrenceAtSamplingResponseTransformer,
-  createOccurrenceResponseTransformer,
+  createOccurrencesAtSamplingResponseTransformer,
+  createOccurrencesResponseTransformer,
   createSamplingResponseTransformer,
   getDatasetByIdResponseTransformer,
   getEmailSettingsResponseTransformer,
@@ -77,12 +77,12 @@ import type {
   CreateManualTaxonCandidateData,
   CreateManualTaxonCandidateErrors,
   CreateManualTaxonCandidateResponses,
-  CreateOccurrenceAtSamplingData,
-  CreateOccurrenceAtSamplingErrors,
-  CreateOccurrenceAtSamplingResponses,
-  CreateOccurrenceData,
-  CreateOccurrenceErrors,
-  CreateOccurrenceResponses,
+  CreateOccurrencesAtSamplingData,
+  CreateOccurrencesAtSamplingErrors,
+  CreateOccurrencesAtSamplingResponses,
+  CreateOccurrencesData,
+  CreateOccurrencesErrors,
+  CreateOccurrencesResponses,
   CreatePublicationData,
   CreatePublicationErrors,
   CreatePublicationResponses,
@@ -2299,17 +2299,17 @@ export class OccurrencesService {
   }
 
   /**
-   * Create a new occurrence with its sampling and taxon
+   * Create occurrences at a new sampling point
    */
-  public static createOccurrence<ThrowOnError extends boolean = false>(
-    options: Options<CreateOccurrenceData, ThrowOnError>
-  ): RequestResult<CreateOccurrenceResponses, CreateOccurrenceErrors, ThrowOnError> {
+  public static createOccurrences<ThrowOnError extends boolean = false>(
+    options: Options<CreateOccurrencesData, ThrowOnError>
+  ): RequestResult<CreateOccurrencesResponses, CreateOccurrencesErrors, ThrowOnError> {
     return (options.client ?? client).post<
-      CreateOccurrenceResponses,
-      CreateOccurrenceErrors,
+      CreateOccurrencesResponses,
+      CreateOccurrencesErrors,
       ThrowOnError
     >({
-      responseTransformer: createOccurrenceResponseTransformer,
+      responseTransformer: createOccurrencesResponseTransformer,
       security: [
         { scheme: 'bearer', type: 'http' },
         {
@@ -2627,21 +2627,21 @@ export class OccurrencesService {
   }
 
   /**
-   * Create a new occurrence at a specific sampling point
+   * Create occurrences at an existing sampling point
    */
-  public static createOccurrenceAtSampling<ThrowOnError extends boolean = false>(
-    options: Options<CreateOccurrenceAtSamplingData, ThrowOnError>
+  public static createOccurrencesAtSampling<ThrowOnError extends boolean = false>(
+    options: Options<CreateOccurrencesAtSamplingData, ThrowOnError>
   ): RequestResult<
-    CreateOccurrenceAtSamplingResponses,
-    CreateOccurrenceAtSamplingErrors,
+    CreateOccurrencesAtSamplingResponses,
+    CreateOccurrencesAtSamplingErrors,
     ThrowOnError
   > {
     return (options.client ?? client).post<
-      CreateOccurrenceAtSamplingResponses,
-      CreateOccurrenceAtSamplingErrors,
+      CreateOccurrencesAtSamplingResponses,
+      CreateOccurrencesAtSamplingErrors,
       ThrowOnError
     >({
-      responseTransformer: createOccurrenceAtSamplingResponseTransformer,
+      responseTransformer: createOccurrencesAtSamplingResponseTransformer,
       security: [
         { scheme: 'bearer', type: 'http' },
         {
@@ -2650,7 +2650,7 @@ export class OccurrencesService {
           type: 'apiKey'
         }
       ],
-      url: '/occurrences/samplings/{uuid}',
+      url: '/occurrences/samplings/{id}',
       ...options,
       headers: {
         'Content-Type': 'application/json',

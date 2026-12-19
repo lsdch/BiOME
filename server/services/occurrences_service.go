@@ -50,23 +50,44 @@ func (s *OccurrencesService) GenerateCode(taxon models.Taxon, sampling models.Sa
 }
 
 func (s *OccurrencesService) CreateOccurrence(ctx context.Context, tx *db.Tx, input models.FullOccurrenceInput) (*models.OccurrenceWithDetails, error) {
-	sampling, err := s.samplings.CreateSampling(ctx, tx, input.Sampling)
+	created, err := s.CreateOccurrences(ctx, tx, input.Sampling, []models.OccurrenceInput{input.Occurrence})
+	if err != nil {
+		return nil, err
+	}
+	return &created[0], nil
+}
+
+func (s *OccurrencesService) CreateOccurrences(ctx context.Context, tx *db.Tx, samplingInput models.SamplingInput, inputs []models.OccurrenceInput) ([]models.OccurrenceWithDetails, error) {
+	if err := validateOccurrenceBatch(inputs); err != nil {
+		return nil, err
+	}
+
+	sampling, err := s.samplings.CreateSampling(ctx, tx, samplingInput)
 	if err != nil {
 		return nil, err
 	}
 
-	created, err := s.CreateOccurrenceAtSampling(ctx, tx, sampling.ID, input.Occurrence)
+	occurrences, err := s.createOccurrenceBatch(ctx, tx, sampling.Sampling, inputs)
 	if err != nil {
 		return nil, err
 	}
-
-	occurrence := created.WithSampling(*sampling)
-	return &occurrence, nil
+	created := make([]models.OccurrenceWithDetails, len(occurrences))
+	for i, occurrence := range occurrences {
+		created[i] = occurrence.WithSampling(*sampling)
+	}
+	return created, nil
 }
 
 func (s *OccurrencesService) CreateOccurrenceAtSampling(ctx context.Context, tx *db.Tx, samplingID uuid.UUID, input models.OccurrenceInput) (*models.OccurrenceWithMetadata, error) {
-	taxon, err := s.taxonomy.GetTaxonByID(ctx, tx, input.Identification.TaxonID)
+	sampling, err := s.samplings.GetSampling(ctx, tx, samplingID)
 	if err != nil {
+		return nil, err
+	}
+	return s.createOccurrenceAtSampling(ctx, tx, *sampling, input)
+}
+
+func (s *OccurrencesService) CreateOccurrencesAtSampling(ctx context.Context, tx *db.Tx, samplingID uuid.UUID, inputs []models.OccurrenceInput) ([]models.OccurrenceWithMetadata, error) {
+	if err := validateOccurrenceBatch(inputs); err != nil {
 		return nil, err
 	}
 
@@ -75,14 +96,42 @@ func (s *OccurrencesService) CreateOccurrenceAtSampling(ctx context.Context, tx 
 		return nil, err
 	}
 
-	code := s.GenerateCode(*taxon, *sampling)
+	return s.createOccurrenceBatch(ctx, tx, *sampling, inputs)
+}
 
-	created, err := tx.Queries().AddOccurrenceToSampling(ctx, input.ToParams(samplingID, code))
+func validateOccurrenceBatch(inputs []models.OccurrenceInput) error {
+	if len(inputs) == 0 {
+		return errors.New("at least one occurrence is required")
+	}
+	return nil
+}
+
+func (s *OccurrencesService) createOccurrenceBatch(ctx context.Context, tx *db.Tx, sampling models.Sampling, inputs []models.OccurrenceInput) ([]models.OccurrenceWithMetadata, error) {
+	created := make([]models.OccurrenceWithMetadata, len(inputs))
+	for i, input := range inputs {
+		occurrence, err := s.createOccurrenceAtSampling(ctx, tx, sampling, input)
+		if err != nil {
+			return nil, fmt.Errorf("creating occurrence %d: %w", i+1, err)
+		}
+		created[i] = *occurrence
+	}
+	return created, nil
+}
+
+func (s *OccurrencesService) createOccurrenceAtSampling(ctx context.Context, tx *db.Tx, sampling models.Sampling, input models.OccurrenceInput) (*models.OccurrenceWithMetadata, error) {
+	taxon, err := s.taxonomy.GetTaxonByID(ctx, tx, input.Identification.TaxonID)
 	if err != nil {
 		return nil, err
 	}
 
-	occurrence := models.BaseOccurrenceFromDB(created.Occurrence, created.Taxon)
+	code := s.GenerateCode(*taxon, sampling)
+
+	created, err := tx.Queries().AddOccurrenceToSampling(ctx, input.ToParams(sampling.ID, code))
+	if err != nil {
+		return nil, err
+	}
+
+	occurrence := models.BaseOccurrenceFromDBWithTaxon(created, *taxon)
 	metadata := models.OccurrenceMetadata{}
 
 	for _, collection := range input.Collections {
@@ -100,9 +149,11 @@ func (s *OccurrencesService) CreateOccurrenceAtSampling(ctx context.Context, tx 
 		}
 	}
 
-	metadata.References, err = s.loadOccurrenceArticles(ctx, tx, occurrence.ID)
-	if err != nil {
-		return nil, err
+	if len(input.PublishedIn) > 0 {
+		metadata.References, err = s.loadOccurrenceArticles(ctx, tx, occurrence.ID)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	for _, datasetID := range input.Datasets {
@@ -112,9 +163,11 @@ func (s *OccurrencesService) CreateOccurrenceAtSampling(ctx context.Context, tx 
 		}
 	}
 
-	metadata.Datasets, err = s.loadOccurrenceDatasets(ctx, tx, occurrence.ID)
-	if err != nil {
-		return nil, err
+	if len(input.Datasets) > 0 || created.ImportBatchID.Valid {
+		metadata.Datasets, err = s.loadOccurrenceDatasets(ctx, tx, occurrence.ID)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	occurrenceWithMetadata := occurrence.WithMetadata(metadata)

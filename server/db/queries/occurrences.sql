@@ -48,51 +48,45 @@ GROUP BY t.id,
 
 
 -- name: AddOccurrenceToSampling :one
-WITH inserted_occurrence AS (
-    INSERT INTO occurrences (
-            id,
-            code,
-            sampling_id,
-            type_status,
-            comments,
-            taxon_id,
-            verbatim_identification,
-            identified_by,
-            identification_date,
-            identification_date_precision,
-            identification_confer,
-            identification_addendum,
-            content_description,
-            quantity_exact,
-            quantity_lower,
-            quantity_upper,
-            sources
-        )
-    VALUES (
-            @id,
-            @code,
-            @sampling_id,
-            @type_status,
-            @comments,
-            @taxon_id,
-            @verbatim_identification,
-            @identified_by,
-            @identification_date,
-            @identification_date_precision,
-            @identification_confer,
-            @identification_addendum,
-            @content_description,
-            @quantity_exact,
-            @quantity_lower,
-            @quantity_upper,
-            @sources
-        )
-)
-SELECT sqlc.embed(o),
-    sqlc.embed(t)
-FROM occurrences o
-    JOIN taxa t ON t.id = o.taxon_id
-WHERE o.id = @id;
+INSERT INTO occurrences (
+        id,
+        code,
+        sampling_id,
+        type_status,
+        comments,
+        taxon_id,
+        verbatim_identification,
+        identified_by,
+        identification_date,
+        identification_date_precision,
+        identification_confer,
+        identification_addendum,
+        content_description,
+        quantity_exact,
+        quantity_lower,
+        quantity_upper,
+        sources
+    )
+VALUES (
+        @id,
+        @code,
+        @sampling_id,
+        @type_status,
+        @comments,
+        @taxon_id,
+        @verbatim_identification,
+        @identified_by,
+        @identification_date,
+        @identification_date_precision,
+        @identification_confer,
+        @identification_addendum,
+        @content_description,
+        @quantity_exact,
+        @quantity_lower,
+        @quantity_upper,
+        @sources
+    )
+RETURNING *;
 
 
 -- name: ListSamplingSites :many

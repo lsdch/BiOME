@@ -227,10 +227,29 @@ func TestOptional(t *testing.T) {
 			assert.Equal(t, 42, opt.Value)
 		})
 
-		t.Run("should unset on empty string", func(t *testing.T) {
-			opt := Optional[int]{}
-			err := json.Unmarshal([]byte(`""`), &opt)
-			assert.NoError(t, err)
+		t.Run("should clear the previous value on null or empty string", func(t *testing.T) {
+			for _, input := range []string{"null", `""`} {
+				opt := NewOptional(42)
+				assert.NoError(t, json.Unmarshal([]byte(input), &opt))
+				assert.Equal(t, Optional[int]{}, opt, input)
+			}
+		})
+
+		t.Run("should distinguish explicit zero values from missing fields", func(t *testing.T) {
+			var input struct {
+				Altitude Optional[int32]  `json:"altitude"`
+				Enabled  Optional[bool]   `json:"enabled"`
+				Comments Optional[string] `json:"comments"`
+			}
+			assert.NoError(t, json.Unmarshal([]byte(`{"altitude":0,"enabled":false}`), &input))
+			assert.Equal(t, NewOptional(int32(0)), input.Altitude)
+			assert.Equal(t, NewOptional(false), input.Enabled)
+			assert.False(t, input.Comments.IsSet)
+		})
+
+		t.Run("should remain unset on type mismatch", func(t *testing.T) {
+			var opt Optional[int]
+			assert.Error(t, json.Unmarshal([]byte(`"invalid"`), &opt))
 			assert.False(t, opt.IsSet)
 		})
 

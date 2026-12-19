@@ -202,11 +202,16 @@ func (o Optional[T]) MarshalJSON() ([]byte, error) {
 
 func (o *Optional[T]) UnmarshalJSON(b []byte) error {
 	trimmed := bytes.TrimSpace(b)
-	if len(trimmed) > 0 && string(trimmed) != `""` {
-		o.IsSet = true
-		return json.Unmarshal(trimmed, &o.Value)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) || bytes.Equal(trimmed, []byte(`""`)) {
+		o.Clear()
+		return nil
 	}
-	o.IsSet = false
+
+	var value T
+	if err := json.Unmarshal(trimmed, &value); err != nil {
+		return err
+	}
+	o.SetValue(value)
 	return nil
 }
 

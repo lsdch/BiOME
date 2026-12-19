@@ -73,13 +73,12 @@ func (s *SamplingStore) CreateSampling(
 	input models.SamplingInput,
 ) (*models.Sampling, error) {
 
-	row, err := q.Queries().CreateSampling(ctx, input.ToParams())
+	id, err := q.Queries().CreateSampling(ctx, input.ToParams())
 	if err != nil {
 		return nil, err
 	}
 
-	sampling := models.NewSamplingFromDB(row)
-	return &sampling, nil
+	return s.GetSampling(ctx, q, id)
 }
 
 func (s *SamplingStore) GetSampling(

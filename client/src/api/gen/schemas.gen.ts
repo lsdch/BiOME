@@ -324,6 +324,31 @@ export const $CountrySummary = {
   type: 'object'
 } as const
 
+export const $CreateOccurrencesBody = {
+  additionalProperties: false,
+  properties: {
+    $schema: {
+      description: 'A URL to the JSON Schema for this object.',
+      examples: ['/api/v1/schemas/CreateOccurrencesBody.json'],
+      format: 'uri',
+      readOnly: true,
+      type: 'string'
+    },
+    occurrences: {
+      items: {
+        $ref: '#/components/schemas/OccurrenceInput'
+      },
+      minItems: 1,
+      type: 'array'
+    },
+    sampling: {
+      $ref: '#/components/schemas/SamplingInput'
+    }
+  },
+  required: ['sampling', 'occurrences'],
+  type: 'object'
+} as const
+
 export const $CreatePublicationParams = {
   additionalProperties: false,
   properties: {
@@ -728,27 +753,6 @@ export const $FixativeUpdateParams = {
   type: 'object'
 } as const
 
-export const $FullOccurrenceInput = {
-  additionalProperties: false,
-  properties: {
-    $schema: {
-      description: 'A URL to the JSON Schema for this object.',
-      examples: ['/api/v1/schemas/FullOccurrenceInput.json'],
-      format: 'uri',
-      readOnly: true,
-      type: 'string'
-    },
-    occurrence: {
-      $ref: '#/components/schemas/OccurrenceInput'
-    },
-    sampling: {
-      $ref: '#/components/schemas/SamplingInput'
-    }
-  },
-  required: ['occurrence', 'sampling'],
-  type: 'object'
-} as const
-
 export const $GeoapifyCoords = {
   additionalProperties: false,
   properties: {
@@ -1115,7 +1119,7 @@ export const $IdentificationInput = {
       type: 'string'
     }
   },
-  required: ['identified_on', 'confer', 'taxon_id'],
+  required: ['confer', 'taxon_id'],
   type: 'object'
 } as const
 
@@ -1655,13 +1659,6 @@ export const $Occurrence = {
 export const $OccurrenceInput = {
   additionalProperties: false,
   properties: {
-    $schema: {
-      description: 'A URL to the JSON Schema for this object.',
-      examples: ['/api/v1/schemas/OccurrenceInput.json'],
-      format: 'uri',
-      readOnly: true,
-      type: 'string'
-    },
     collections: {
       items: {
         $ref: '#/components/schemas/CollectionInput'
@@ -1851,13 +1848,6 @@ export const $OccurrenceWithDetails = {
 export const $OccurrenceWithMetadata = {
   additionalProperties: false,
   properties: {
-    $schema: {
-      description: 'A URL to the JSON Schema for this object.',
-      examples: ['/api/v1/schemas/OccurrenceWithMetadata.json'],
-      format: 'uri',
-      readOnly: true,
-      type: 'string'
-    },
     code: {
       type: 'string'
     },
@@ -2475,6 +2465,12 @@ export const $SamplingInput = {
       type: 'integer'
     },
     fixatives: {
+      items: {
+        type: 'string'
+      },
+      type: 'array'
+    },
+    habitats: {
       items: {
         type: 'string'
       },

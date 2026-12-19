@@ -36,6 +36,17 @@ func (s *SamplingService) CreateSampling(ctx context.Context, tx *db.Tx, input m
 
 	var samplingDetails = models.SamplingMetadata{}
 
+	if len(input.Habitats) > 0 {
+		err = tx.Queries().AddSamplingHabitats(ctx, sampling.ID, input.Habitats)
+		if err != nil {
+			return nil, err
+		}
+		samplingDetails.Habitats, err = s.LoadSamplingHabitats(ctx, tx, sampling.ID)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	if len(input.Methods) > 0 {
 		err = s.SetMethodsAtSampling(ctx, tx, sampling.ID, input.Methods)
 		if err != nil {

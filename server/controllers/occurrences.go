@@ -39,38 +39,43 @@ func (c *OccurrenceController) GetOccurrence(ctx context.Context, input *ULIDPat
 	return &BodyTransporter[models.OccurrenceWithDetails]{Body: *occurrence}, nil
 }
 
-func (c *OccurrenceController) CreateOccurrence(ctx context.Context, input *BodyTransporter[models.FullOccurrenceInput]) (*BodyTransporter[models.OccurrenceWithDetails], error) {
-	var occurrence *models.OccurrenceWithDetails
+type CreateOccurrencesBody struct {
+	Sampling    models.SamplingInput     `json:"sampling"`
+	Occurrences []models.OccurrenceInput `json:"occurrences" minItems:"1"`
+}
+
+func (c *OccurrenceController) CreateOccurrences(ctx context.Context, input *BodyTransporter[CreateOccurrencesBody]) (*BodyTransporter[[]models.OccurrenceWithDetails], error) {
+	var occurrences []models.OccurrenceWithDetails
 	err := c.db.WithTx(ctx, func(tx *db.Tx) error {
 		var txErr error
-		occurrence, txErr = c.service.CreateOccurrence(ctx, tx, input.Body)
+		occurrences, txErr = c.service.CreateOccurrences(ctx, tx, input.Body.Sampling, input.Body.Occurrences)
 		return txErr
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &BodyTransporter[models.OccurrenceWithDetails]{Body: *occurrence}, nil
+	return &BodyTransporter[[]models.OccurrenceWithDetails]{Body: occurrences}, nil
 }
 
 type CreateOccurrenceAtSamplingInput struct {
 	UUIDInput
-	Body models.OccurrenceInput
+	Body []models.OccurrenceInput `minItems:"1"`
 }
 
-func (c *OccurrenceController) CreateOccurrenceAtSampling(
+func (c *OccurrenceController) CreateOccurrencesAtSampling(
 	ctx context.Context,
 	input *CreateOccurrenceAtSamplingInput,
-) (*BodyTransporter[models.OccurrenceWithMetadata], error) {
-	var occurrence *models.OccurrenceWithMetadata
+) (*BodyTransporter[[]models.OccurrenceWithMetadata], error) {
+	var occurrences []models.OccurrenceWithMetadata
 	err := c.db.WithTx(ctx, func(tx *db.Tx) error {
 		var txErr error
-		occurrence, txErr = c.service.CreateOccurrenceAtSampling(ctx, tx, input.ID, input.Body)
+		occurrences, txErr = c.service.CreateOccurrencesAtSampling(ctx, tx, input.ID, input.Body)
 		return txErr
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &BodyTransporter[models.OccurrenceWithMetadata]{Body: *occurrence}, nil
+	return &BodyTransporter[[]models.OccurrenceWithMetadata]{Body: occurrences}, nil
 }
 
 func (c *OccurrenceController) ListOccurrences(ctx context.Context, input *stores.ListOccurrencesParams) (*BodyTransporter[models.PaginatedList[models.Occurrence]], error) {
@@ -257,24 +262,24 @@ func (c *OccurrenceController) RegisterRoutes(r *router.Router) {
 
 	router.NewSpec(
 		occurrencesGroup,
-		"CreateOccurrence",
+		"CreateOccurrences",
 		huma.Operation{
 			Method:  http.MethodPost,
 			Path:    "/",
-			Summary: "Create a new occurrence with its sampling and taxon",
+			Summary: "Create occurrences at a new sampling point",
 		},
-		c.CreateOccurrence,
+		c.CreateOccurrences,
 	).WithAccessPolicy(auth.Role(biomedb.UserRoleContributor)).Register(r)
 
 	router.NewSpec(
 		occurrencesGroup,
-		"CreateOccurrenceAtSampling",
+		"CreateOccurrencesAtSampling",
 		huma.Operation{
 			Method:  http.MethodPost,
-			Path:    "/samplings/{uuid}",
-			Summary: "Create a new occurrence at a specific sampling point",
+			Path:    "/samplings/{id}",
+			Summary: "Create occurrences at an existing sampling point",
 		},
-		c.CreateOccurrenceAtSampling,
+		c.CreateOccurrencesAtSampling,
 	).WithAccessPolicy(auth.Role(biomedb.UserRoleContributor)).Register(r)
 
 	router.NewSpec(

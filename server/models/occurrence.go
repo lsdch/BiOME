@@ -79,12 +79,12 @@ func (i Identification) String() string {
 }
 
 type IdentificationInput struct {
-	IdentifiedBy []string               `json:"identified_by,omitempty"`
-	IdentifiedOn DateWithPrecisionInput `json:"identified_on"`
-	Confer       bool                   `json:"confer"`
-	Addendum     Optional[string]       `json:"addendum,omitzero"`
-	TaxonID      uuid.UUID              `json:"taxon_id"`
-	Verbatim     Optional[string]       `json:"verbatim,omitzero"`
+	IdentifiedBy []string                         `json:"identified_by,omitempty"`
+	IdentifiedOn Optional[DateWithPrecisionInput] `json:"identified_on,omitempty"`
+	Confer       bool                             `json:"confer"`
+	Addendum     Optional[string]                 `json:"addendum,omitzero"`
+	TaxonID      uuid.UUID                        `json:"taxon_id"`
+	Verbatim     Optional[string]                 `json:"verbatim,omitzero"`
 }
 
 type BaseOccurrence struct {
@@ -99,6 +99,10 @@ type BaseOccurrence struct {
 }
 
 func BaseOccurrenceFromDB(o biomedb.Occurrence, taxon biomedb.Taxon) BaseOccurrence {
+	return BaseOccurrenceFromDBWithTaxon(o, *TaxonFromDB(&taxon))
+}
+
+func BaseOccurrenceFromDBWithTaxon(o biomedb.Occurrence, taxon Taxon) BaseOccurrence {
 	identificationDate := OptionalDateWithPrecisionFromDB(o.IdentificationDate, o.IdentificationDatePrecision)
 
 	return BaseOccurrence{
@@ -106,7 +110,7 @@ func BaseOccurrenceFromDB(o biomedb.Occurrence, taxon biomedb.Taxon) BaseOccurre
 		Code:       o.Code,
 		TypeStatus: NewOptionalFromPtr((*OccurrenceTypeStatus)(o.TypeStatus)),
 		Identification: Identification{
-			Taxon:        *TaxonFromDB(&taxon),
+			Taxon:        taxon,
 			IdentifiedBy: o.IdentifiedBy,
 			IdentifiedOn: identificationDate,
 			Confer:       o.IdentificationConfer,

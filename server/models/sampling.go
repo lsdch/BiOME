@@ -133,6 +133,7 @@ type SamplingInput struct {
 	AccessPoints []string                         `json:"access_points,omitempty"`
 	Methods      []string                         `json:"methods,omitempty"`
 	Fixatives    []string                         `json:"fixatives,omitempty"`
+	Habitats     []uuid.UUID                      `json:"habitats,omitempty"`
 	TargetTaxa   []uuid.UUID                      `json:"target_taxa,omitempty"`
 	Comments     Optional[string]                 `json:"comments,omitzero"`
 }
@@ -151,7 +152,8 @@ func (i SamplingInput) ToParams() biomedb.CreateSamplingParams {
 		SiteName:             i.Site.Name.ToPtr(),
 		SiteLocality:         i.Site.Locality.ToPtr(),
 		SiteCountryCode:      i.Site.CountryCode.ToPtr(),
-		Coordinates:          i.Coordinates.Coordinates,
+		Longitude:            i.Coordinates.Longitude,
+		Latitude:             i.Coordinates.Latitude,
 		CoordinatesPrecision: i.Coordinates.Precision.ToPtr(),
 		Altitude:             i.Altitude.ToPtr(),
 		EventDate:            eventDate,
@@ -190,7 +192,7 @@ func (i ListSamplingsAtProximityInput) ToParams() biomedb.ListSamplingsAtProximi
 		RadiusMeters:       i.RadiusMeters,
 		EventDate:          eventDate,
 		DateIntervalDays:   i.DateIntervalDays.GetWithDefault(30),
-		ExcludeSamplingIds: i.ExcludeIds,
+		ExcludeSamplingIds: i.excludedSamplingIDs(),
 	}
 }
 func (i ListSamplingsAtProximityInput) ToParamsH3() biomedb.ListSamplingsH3AtProximityParams {
@@ -204,8 +206,16 @@ func (i ListSamplingsAtProximityInput) ToParamsH3() biomedb.ListSamplingsH3AtPro
 		RadiusMeters: i.RadiusMeters,
 		// EventDate:          eventDate,
 		// DateIntervalDays:   i.DateIntervalDays.GetWithDefault(30),
-		ExcludeSamplingIds: i.ExcludeIds,
+		ExcludeSamplingIds: i.excludedSamplingIDs(),
 	}
+}
+
+// PostgreSQL treats NULL arrays differently from empty arrays in the ALL predicate.
+func (i ListSamplingsAtProximityInput) excludedSamplingIDs() []uuid.UUID {
+	if i.ExcludeIds == nil {
+		return []uuid.UUID{}
+	}
+	return i.ExcludeIds
 }
 
 type SamplingWithDistance struct {

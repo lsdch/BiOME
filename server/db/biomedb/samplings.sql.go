@@ -13,45 +13,53 @@ import (
 	"github.com/lsdch/biome/types"
 )
 
+const addSamplingHabitats = `-- name: AddSamplingHabitats :exec
+INSERT INTO samplings_habitats (sampling_id, habitat_id)
+SELECT $1::uuid, habitat_id
+FROM unnest($2::uuid[]) AS habitats(habitat_id)
+ON CONFLICT (sampling_id, habitat_id) DO NOTHING
+`
+
+func (q *Queries) AddSamplingHabitats(ctx context.Context, samplingID uuid.UUID, habitatIds []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, addSamplingHabitats, samplingID, habitatIds)
+	return err
+}
+
 const createSampling = `-- name: CreateSampling :one
-WITH inserted AS (
-    INSERT INTO samplings (
-            site_code,
-            site_name,
-            site_locality,
-            site_country_code,
-            coordinates,
-            coordinates_precision,
-            altitude,
-            event_date,
-            event_date_precision,
-            performed_by,
-            duration,
-            access_points,
-            comments
-        )
-    VALUES (
-            $1,
-            $2,
-            $3,
-            $4,
-            $5,
-            $6,
-            $7,
-            $8,
-            $9,
-            $10,
-            $11,
-            $12,
-            $13
-        )
-)
-SELECT s.id, s.source_sampling_hash, s.comments, s.site_code, s.site_name, s.site_locality, s.site_country_code, s.coordinates_precision, s.coordinates, s.latitude, s.longitude, s.altitude, s.event_date, s.event_date_precision, s.performed_by, s.duration, s.access_points, s.import_batch_id, s.h3_index, s.search_vector, s.country_code, s.country_name, s.country_continent, s.country_subcontinent
-FROM samplings_with_country s
-WHERE s.id = (
-        SELECT id
-        FROM inserted
+INSERT INTO samplings (
+        site_code,
+        site_name,
+        site_locality,
+        site_country_code,
+        coordinates,
+        coordinates_precision,
+        altitude,
+        event_date,
+        event_date_precision,
+        performed_by,
+        duration,
+        access_points,
+        comments
     )
+VALUES (
+        $1,
+        $2,
+        $3,
+        $4,
+        ST_SetSRID(
+            ST_MakePoint($5::double precision, $6::double precision),
+            4326
+        ),
+        $7,
+        $8,
+        $9,
+        $10,
+        $11,
+        $12,
+        $13,
+        $14
+    )
+RETURNING id
 `
 
 type CreateSamplingParams struct {
@@ -59,7 +67,8 @@ type CreateSamplingParams struct {
 	SiteName             *string             `json:"site_name"`
 	SiteLocality         *string             `json:"site_locality"`
 	SiteCountryCode      *string             `json:"site_country_code"`
-	Coordinates          interface{}         `json:"coordinates"`
+	Longitude            float64             `json:"longitude"`
+	Latitude             float64             `json:"latitude"`
 	CoordinatesPrecision *int32              `json:"coordinates_precision"`
 	Altitude             *int32              `json:"altitude"`
 	EventDate            pgtype.Date         `json:"event_date"`
@@ -70,13 +79,14 @@ type CreateSamplingParams struct {
 	Comments             *string             `json:"comments"`
 }
 
-func (q *Queries) CreateSampling(ctx context.Context, arg CreateSamplingParams) (SamplingsWithCountry, error) {
+func (q *Queries) CreateSampling(ctx context.Context, arg CreateSamplingParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, createSampling,
 		arg.SiteCode,
 		arg.SiteName,
 		arg.SiteLocality,
 		arg.SiteCountryCode,
-		arg.Coordinates,
+		arg.Longitude,
+		arg.Latitude,
 		arg.CoordinatesPrecision,
 		arg.Altitude,
 		arg.EventDate,
@@ -86,34 +96,9 @@ func (q *Queries) CreateSampling(ctx context.Context, arg CreateSamplingParams) 
 		arg.AccessPoints,
 		arg.Comments,
 	)
-	var i SamplingsWithCountry
-	err := row.Scan(
-		&i.ID,
-		&i.SourceSamplingHash,
-		&i.Comments,
-		&i.SiteCode,
-		&i.SiteName,
-		&i.SiteLocality,
-		&i.SiteCountryCode,
-		&i.CoordinatesPrecision,
-		&i.Coordinates,
-		&i.Latitude,
-		&i.Longitude,
-		&i.Altitude,
-		&i.EventDate,
-		&i.EventDatePrecision,
-		&i.PerformedBy,
-		&i.Duration,
-		&i.AccessPoints,
-		&i.ImportBatchID,
-		&i.H3Index,
-		&i.SearchVector,
-		&i.CountryCode,
-		&i.CountryName,
-		&i.CountryContinent,
-		&i.CountrySubcontinent,
-	)
-	return i, err
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const getHabitatsAtEvent = `-- name: GetHabitatsAtEvent :many

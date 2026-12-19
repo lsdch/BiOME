@@ -1,42 +1,38 @@
 -- name: CreateSampling :one
-WITH inserted AS (
-    INSERT INTO samplings (
-            site_code,
-            site_name,
-            site_locality,
-            site_country_code,
-            coordinates,
-            coordinates_precision,
-            altitude,
-            event_date,
-            event_date_precision,
-            performed_by,
-            duration,
-            access_points,
-            comments
-        )
-    VALUES (
-            @site_code,
-            @site_name,
-            @site_locality,
-            @site_country_code,
-            @coordinates,
-            @coordinates_precision,
-            @altitude,
-            @event_date,
-            @event_date_precision,
-            @performed_by,
-            @duration,
-            @access_points,
-            @comments
-        )
-)
-SELECT s.*
-FROM samplings_with_country s
-WHERE s.id = (
-        SELECT id
-        FROM inserted
-    );
+INSERT INTO samplings (
+        site_code,
+        site_name,
+        site_locality,
+        site_country_code,
+        coordinates,
+        coordinates_precision,
+        altitude,
+        event_date,
+        event_date_precision,
+        performed_by,
+        duration,
+        access_points,
+        comments
+    )
+VALUES (
+        @site_code,
+        @site_name,
+        @site_locality,
+        @site_country_code,
+        ST_SetSRID(
+            ST_MakePoint(@longitude::double precision, @latitude::double precision),
+            4326
+        ),
+        @coordinates_precision,
+        @altitude,
+        @event_date,
+        @event_date_precision,
+        @performed_by,
+        @duration,
+        @access_points,
+        @comments
+    )
+RETURNING id;
 
 -- name: ReplaceSamplingTargetTaxa :exec
 WITH deleted AS (
@@ -191,3 +187,8 @@ SELECT DISTINCT EXTRACT(
 FROM samplings s
 WHERE s.event_date IS NOT NULL
 ORDER BY year ASC;
+-- name: AddSamplingHabitats :exec
+INSERT INTO samplings_habitats (sampling_id, habitat_id)
+SELECT sqlc.arg(sampling_id)::uuid, habitat_id
+FROM unnest(sqlc.arg(habitat_ids)::uuid[]) AS habitats(habitat_id)
+ON CONFLICT (sampling_id, habitat_id) DO NOTHING;

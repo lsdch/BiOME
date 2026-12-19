@@ -366,6 +366,35 @@
 				],
 				"type": "object"
 			},
+			"CreateOccurrencesBody": {
+				"additionalProperties": false,
+				"properties": {
+					"$schema": {
+						"description": "A URL to the JSON Schema for this object.",
+						"examples": [
+							"/api/v1/schemas/CreateOccurrencesBody.json"
+						],
+						"format": "uri",
+						"readOnly": true,
+						"type": "string"
+					},
+					"occurrences": {
+						"items": {
+							"$ref": "#/components/schemas/OccurrenceInput"
+						},
+						"minItems": 1,
+						"type": "array"
+					},
+					"sampling": {
+						"$ref": "#/components/schemas/SamplingInput"
+					}
+				},
+				"required": [
+					"sampling",
+					"occurrences"
+				],
+				"type": "object"
+			},
 			"CreatePublicationParams": {
 				"additionalProperties": false,
 				"properties": {
@@ -821,31 +850,6 @@
 				},
 				"type": "object"
 			},
-			"FullOccurrenceInput": {
-				"additionalProperties": false,
-				"properties": {
-					"$schema": {
-						"description": "A URL to the JSON Schema for this object.",
-						"examples": [
-							"/api/v1/schemas/FullOccurrenceInput.json"
-						],
-						"format": "uri",
-						"readOnly": true,
-						"type": "string"
-					},
-					"occurrence": {
-						"$ref": "#/components/schemas/OccurrenceInput"
-					},
-					"sampling": {
-						"$ref": "#/components/schemas/SamplingInput"
-					}
-				},
-				"required": [
-					"occurrence",
-					"sampling"
-				],
-				"type": "object"
-			},
 			"GeoapifyCoords": {
 				"additionalProperties": false,
 				"properties": {
@@ -1240,7 +1244,6 @@
 					}
 				},
 				"required": [
-					"identified_on",
 					"confer",
 					"taxon_id"
 				],
@@ -1823,15 +1826,6 @@
 			"OccurrenceInput": {
 				"additionalProperties": false,
 				"properties": {
-					"$schema": {
-						"description": "A URL to the JSON Schema for this object.",
-						"examples": [
-							"/api/v1/schemas/OccurrenceInput.json"
-						],
-						"format": "uri",
-						"readOnly": true,
-						"type": "string"
-					},
 					"collections": {
 						"items": {
 							"$ref": "#/components/schemas/CollectionInput"
@@ -2033,15 +2027,6 @@
 			"OccurrenceWithMetadata": {
 				"additionalProperties": false,
 				"properties": {
-					"$schema": {
-						"description": "A URL to the JSON Schema for this object.",
-						"examples": [
-							"/api/v1/schemas/OccurrenceWithMetadata.json"
-						],
-						"format": "uri",
-						"readOnly": true,
-						"type": "string"
-					},
 					"code": {
 						"type": "string"
 					},
@@ -2736,6 +2721,12 @@
 						"type": "integer"
 					},
 					"fixatives": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"habitats": {
 						"items": {
 							"type": "string"
 						},
@@ -7344,12 +7335,12 @@
 				"x-policy": {}
 			},
 			"post": {
-				"operationId": "CreateOccurrence",
+				"operationId": "CreateOccurrences",
 				"requestBody": {
 					"content": {
 						"application/json": {
 							"schema": {
-								"$ref": "#/components/schemas/FullOccurrenceInput"
+								"$ref": "#/components/schemas/CreateOccurrencesBody"
 							}
 						}
 					},
@@ -7360,7 +7351,10 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/OccurrenceWithDetails"
+									"items": {
+										"$ref": "#/components/schemas/OccurrenceWithDetails"
+									},
+									"type": "array"
 								}
 							}
 						},
@@ -7387,7 +7381,7 @@
 						"description": "Internal Server Error"
 					}
 				},
-				"summary": "Create a new occurrence with its sampling and taxon",
+				"summary": "Create occurrences at a new sampling point",
 				"tags": [
 					"Occurrences"
 				],
@@ -8904,9 +8898,9 @@
 				"x-policy": {}
 			}
 		},
-		"/occurrences/samplings/{uuid}": {
+		"/occurrences/samplings/{id}": {
 			"post": {
-				"operationId": "CreateOccurrenceAtSampling",
+				"operationId": "CreateOccurrencesAtSampling",
 				"parameters": [
 					{
 						"in": "path",
@@ -8922,7 +8916,11 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"$ref": "#/components/schemas/OccurrenceInput"
+								"items": {
+									"$ref": "#/components/schemas/OccurrenceInput"
+								},
+								"minItems": 1,
+								"type": "array"
 							}
 						}
 					},
@@ -8933,7 +8931,10 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/OccurrenceWithMetadata"
+									"items": {
+										"$ref": "#/components/schemas/OccurrenceWithMetadata"
+									},
+									"type": "array"
 								}
 							}
 						},
@@ -8960,7 +8961,7 @@
 						"description": "Internal Server Error"
 					}
 				},
-				"summary": "Create a new occurrence at a specific sampling point",
+				"summary": "Create occurrences at an existing sampling point",
 				"tags": [
 					"Occurrences"
 				],

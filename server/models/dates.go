@@ -1,6 +1,7 @@
 package models
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -127,6 +128,31 @@ func (d *CompositeDate) Add(v int32, unit EventDatePrecision) {
 type DateWithPrecisionInput struct {
 	Date      CompositeDate      `json:"date"`
 	Precision EventDatePrecision `json:"precision"`
+}
+
+func (d *DateWithPrecisionInput) UnmarshalJSON(data []byte) error {
+	type input DateWithPrecisionInput
+	var value input
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+
+	// Huma applies defaults after decoding. Fill only parts below the requested precision.
+	date := &value.Date
+	if value.Precision == biomedb.EventDatePrecisionYear && date.Month == 0 {
+		date.Month = 1
+	}
+	if (value.Precision == biomedb.EventDatePrecisionYear || value.Precision == biomedb.EventDatePrecisionMonth) && date.Day == 0 {
+		date.Day = 1
+	}
+
+	// time.Date rolls impossible days into the next month.
+	year, month, day := date.ToTime().Date()
+	if date.Year == 0 || year != int(date.Year) || month != time.Month(date.Month) || day != int(date.Day) {
+		return fmt.Errorf("invalid calendar date: %04d-%02d-%02d", date.Year, date.Month, date.Day)
+	}
+	*d = DateWithPrecisionInput(value)
+	return nil
 }
 
 type EventDateInput struct {

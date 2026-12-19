@@ -57,12 +57,12 @@ import type {
   CreateManualTaxonCandidateData,
   CreateManualTaxonCandidateError,
   CreateManualTaxonCandidateResponse,
-  CreateOccurrenceAtSamplingData,
-  CreateOccurrenceAtSamplingError,
-  CreateOccurrenceAtSamplingResponse,
-  CreateOccurrenceData,
-  CreateOccurrenceError,
-  CreateOccurrenceResponse,
+  CreateOccurrencesAtSamplingData,
+  CreateOccurrencesAtSamplingError,
+  CreateOccurrencesAtSamplingResponse,
+  CreateOccurrencesData,
+  CreateOccurrencesError,
+  CreateOccurrencesResponse,
   CreatePublicationData,
   CreatePublicationError,
   CreatePublicationResponse,
@@ -2036,22 +2036,22 @@ export const listOccurrencesInfiniteOptions = (options?: Options<ListOccurrences
 }
 
 /**
- * Create a new occurrence with its sampling and taxon
+ * Create occurrences at a new sampling point
  */
-export const createOccurrenceMutation = (
-  options?: Partial<Options<CreateOccurrenceData>>
+export const createOccurrencesMutation = (
+  options?: Partial<Options<CreateOccurrencesData>>
 ): UseMutationOptions<
-  CreateOccurrenceResponse,
-  CreateOccurrenceError,
-  Options<CreateOccurrenceData>
+  CreateOccurrencesResponse,
+  CreateOccurrencesError,
+  Options<CreateOccurrencesData>
 > => {
   const mutationOptions: UseMutationOptions<
-    CreateOccurrenceResponse,
-    CreateOccurrenceError,
-    Options<CreateOccurrenceData>
+    CreateOccurrencesResponse,
+    CreateOccurrencesError,
+    Options<CreateOccurrencesData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await OccurrencesService.createOccurrence({
+      const { data } = await OccurrencesService.createOccurrences({
         ...options,
         ...fnOptions,
         throwOnError: true
@@ -2596,22 +2596,22 @@ export const listOccurrencesAtProximityOptions = (
   })
 
 /**
- * Create a new occurrence at a specific sampling point
+ * Create occurrences at an existing sampling point
  */
-export const createOccurrenceAtSamplingMutation = (
-  options?: Partial<Options<CreateOccurrenceAtSamplingData>>
+export const createOccurrencesAtSamplingMutation = (
+  options?: Partial<Options<CreateOccurrencesAtSamplingData>>
 ): UseMutationOptions<
-  CreateOccurrenceAtSamplingResponse,
-  CreateOccurrenceAtSamplingError,
-  Options<CreateOccurrenceAtSamplingData>
+  CreateOccurrencesAtSamplingResponse,
+  CreateOccurrencesAtSamplingError,
+  Options<CreateOccurrencesAtSamplingData>
 > => {
   const mutationOptions: UseMutationOptions<
-    CreateOccurrenceAtSamplingResponse,
-    CreateOccurrenceAtSamplingError,
-    Options<CreateOccurrenceAtSamplingData>
+    CreateOccurrencesAtSamplingResponse,
+    CreateOccurrencesAtSamplingError,
+    Options<CreateOccurrencesAtSamplingData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await OccurrencesService.createOccurrenceAtSampling({
+      const { data } = await OccurrencesService.createOccurrencesAtSampling({
         ...options,
         ...fnOptions,
         throwOnError: true

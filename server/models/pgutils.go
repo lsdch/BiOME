@@ -55,6 +55,14 @@ func TextOpt(v MaybeGet[string]) pgtype.Text {
 	return pgtype.Text{String: val, Valid: true}
 }
 
+func DateOpt(v MaybeGet[CompositeDate]) pgtype.Date {
+	val, ok := v.Get()
+	if !ok {
+		return pgtype.Date{}
+	}
+	return val.ToPgDate()
+}
+
 func Int4Opt(v MaybeGet[int32]) pgtype.Int4 {
 	val, ok := v.Get()
 	if !ok {

@@ -5,8 +5,8 @@ import type {
   AddCuratorToDatasetResponse,
   CreateDatasetResponse,
   CreateHabitatResponse,
-  CreateOccurrenceAtSamplingResponse,
-  CreateOccurrenceResponse,
+  CreateOccurrencesAtSamplingResponse,
+  CreateOccurrencesResponse,
   CreateSamplingResponse,
   GetDatasetByIdResponse,
   GetEmailSettingsResponse,
@@ -333,10 +333,10 @@ const occurrenceWithDetailsSchemaResponseTransformer = (data: any) => {
   return data
 }
 
-export const createOccurrenceResponseTransformer = async (
+export const createOccurrencesResponseTransformer = async (
   data: any
-): Promise<CreateOccurrenceResponse> => {
-  data = occurrenceWithDetailsSchemaResponseTransformer(data)
+): Promise<CreateOccurrencesResponse> => {
+  data = data.map((item: any) => occurrenceWithDetailsSchemaResponseTransformer(item))
   return data
 }
 
@@ -413,10 +413,10 @@ const occurrenceWithMetadataSchemaResponseTransformer = (data: any) => {
   return data
 }
 
-export const createOccurrenceAtSamplingResponseTransformer = async (
+export const createOccurrencesAtSamplingResponseTransformer = async (
   data: any
-): Promise<CreateOccurrenceAtSamplingResponse> => {
-  data = occurrenceWithMetadataSchemaResponseTransformer(data)
+): Promise<CreateOccurrencesAtSamplingResponse> => {
+  data = data.map((item: any) => occurrenceWithMetadataSchemaResponseTransformer(item))
   return data
 }
 

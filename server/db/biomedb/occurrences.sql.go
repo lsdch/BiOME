@@ -14,51 +14,45 @@ import (
 )
 
 const addOccurrenceToSampling = `-- name: AddOccurrenceToSampling :one
-WITH inserted_occurrence AS (
-    INSERT INTO occurrences (
-            id,
-            code,
-            sampling_id,
-            type_status,
-            comments,
-            taxon_id,
-            verbatim_identification,
-            identified_by,
-            identification_date,
-            identification_date_precision,
-            identification_confer,
-            identification_addendum,
-            content_description,
-            quantity_exact,
-            quantity_lower,
-            quantity_upper,
-            sources
-        )
-    VALUES (
-            $1,
-            $2,
-            $3,
-            $4,
-            $5,
-            $6,
-            $7,
-            $8,
-            $9,
-            $10,
-            $11,
-            $12,
-            $13,
-            $14,
-            $15,
-            $16,
-            $17
-        )
-)
-SELECT o.id, o.code, o.sampling_id, o.type_status, o.comments, o.taxon_id, o.verbatim_identification, o.identified_by, o.identification_date, o.identification_date_precision, o.identification_confer, o.identification_addendum, o.content_description, o.quantity_exact, o.quantity_lower, o.quantity_upper, o.sources, o.created_at, o.updated_at, o.import_batch_id,
-    t.id, t.gbif_id, t.name, t.scientific_name, t.rank, t.status, t.authorship, t.accepted_taxon_id, t.parent_id, t.search_vector, t.comments
-FROM occurrences o
-    JOIN taxa t ON t.id = o.taxon_id
-WHERE o.id = $1
+INSERT INTO occurrences (
+        id,
+        code,
+        sampling_id,
+        type_status,
+        comments,
+        taxon_id,
+        verbatim_identification,
+        identified_by,
+        identification_date,
+        identification_date_precision,
+        identification_confer,
+        identification_addendum,
+        content_description,
+        quantity_exact,
+        quantity_lower,
+        quantity_upper,
+        sources
+    )
+VALUES (
+        $1,
+        $2,
+        $3,
+        $4,
+        $5,
+        $6,
+        $7,
+        $8,
+        $9,
+        $10,
+        $11,
+        $12,
+        $13,
+        $14,
+        $15,
+        $16,
+        $17
+    )
+RETURNING id, code, sampling_id, type_status, comments, taxon_id, verbatim_identification, identified_by, identification_date, identification_date_precision, identification_confer, identification_addendum, content_description, quantity_exact, quantity_lower, quantity_upper, sources, created_at, updated_at, import_batch_id
 `
 
 type AddOccurrenceToSamplingParams struct {
@@ -81,12 +75,7 @@ type AddOccurrenceToSamplingParams struct {
 	Sources                     []string              `json:"sources"`
 }
 
-type AddOccurrenceToSamplingRow struct {
-	Occurrence Occurrence `json:"occurrence"`
-	Taxon      Taxon      `json:"taxon"`
-}
-
-func (q *Queries) AddOccurrenceToSampling(ctx context.Context, arg AddOccurrenceToSamplingParams) (AddOccurrenceToSamplingRow, error) {
+func (q *Queries) AddOccurrenceToSampling(ctx context.Context, arg AddOccurrenceToSamplingParams) (Occurrence, error) {
 	row := q.db.QueryRow(ctx, addOccurrenceToSampling,
 		arg.ID,
 		arg.Code,
@@ -106,39 +95,28 @@ func (q *Queries) AddOccurrenceToSampling(ctx context.Context, arg AddOccurrence
 		arg.QuantityUpper,
 		arg.Sources,
 	)
-	var i AddOccurrenceToSamplingRow
+	var i Occurrence
 	err := row.Scan(
-		&i.Occurrence.ID,
-		&i.Occurrence.Code,
-		&i.Occurrence.SamplingID,
-		&i.Occurrence.TypeStatus,
-		&i.Occurrence.Comments,
-		&i.Occurrence.TaxonID,
-		&i.Occurrence.VerbatimIdentification,
-		&i.Occurrence.IdentifiedBy,
-		&i.Occurrence.IdentificationDate,
-		&i.Occurrence.IdentificationDatePrecision,
-		&i.Occurrence.IdentificationConfer,
-		&i.Occurrence.IdentificationAddendum,
-		&i.Occurrence.ContentDescription,
-		&i.Occurrence.QuantityExact,
-		&i.Occurrence.QuantityLower,
-		&i.Occurrence.QuantityUpper,
-		&i.Occurrence.Sources,
-		&i.Occurrence.CreatedAt,
-		&i.Occurrence.UpdatedAt,
-		&i.Occurrence.ImportBatchID,
-		&i.Taxon.ID,
-		&i.Taxon.GBIFID,
-		&i.Taxon.Name,
-		&i.Taxon.ScientificName,
-		&i.Taxon.Rank,
-		&i.Taxon.Status,
-		&i.Taxon.Authorship,
-		&i.Taxon.AcceptedTaxonID,
-		&i.Taxon.ParentID,
-		&i.Taxon.SearchVector,
-		&i.Taxon.Comments,
+		&i.ID,
+		&i.Code,
+		&i.SamplingID,
+		&i.TypeStatus,
+		&i.Comments,
+		&i.TaxonID,
+		&i.VerbatimIdentification,
+		&i.IdentifiedBy,
+		&i.IdentificationDate,
+		&i.IdentificationDatePrecision,
+		&i.IdentificationConfer,
+		&i.IdentificationAddendum,
+		&i.ContentDescription,
+		&i.QuantityExact,
+		&i.QuantityLower,
+		&i.QuantityUpper,
+		&i.Sources,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ImportBatchID,
 	)
 	return i, err
 }

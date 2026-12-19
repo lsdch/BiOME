@@ -34,8 +34,8 @@ func (i BaseOccurrenceInput) ToParams(samplingID uuid.UUID, code string) biomedb
 		quantityLower = q.Lower.ToPtr()
 		quantityUpper = q.Upper.ToPtr()
 	}
-	identificationDate = i.Identification.IdentifiedOn.Date.ToPgDate()
-	identificationDatePrecision = &i.Identification.IdentifiedOn.Precision
+	identificationDate = DateOpt(MapOptional(i.Identification.IdentifiedOn, func(d DateWithPrecisionInput) CompositeDate { return d.Date }))
+	identificationDatePrecision = MapOptional(i.Identification.IdentifiedOn, func(d DateWithPrecisionInput) EventDatePrecision { return d.Precision }).ToPtr()
 
 	return biomedb.AddOccurrenceToSamplingParams{
 		Code:                        code,
