@@ -24,6 +24,12 @@ vi.mock('@/features/cartography/composables/useNearbySamplings', () => ({
     return {
       proximityRadius,
       nearbyCells: ref([]),
+      nearbyOccurrences: ref(
+        samplings.map((s) => ({
+          ...s,
+          occurrences: s.id === 'near' ? [] : [{ identification: { taxon: { id: s.id } } }]
+        }))
+      ),
       nearbySamplingCells: ref(new Set()),
       nearbySelectionLoading: ref(false),
       showProximityProgress: ref(false),
@@ -35,11 +41,11 @@ vi.mock('@/features/cartography/composables/useNearbySamplings', () => ({
   }
 }))
 
-function setup() {
+function setup(taxa: { id: string }[] = []) {
   const scope = effectScope()
   const model = ref(initialModel())
   const selectCell = vi.fn()
-  const state = scope.run(() => useSamplingCandidates(model, selectCell))!
+  const state = scope.run(() => useSamplingCandidates(model, selectCell, () => taxa))!
   function select(cell: string, source?: 'programmatic') {
     state.map.selection = {
       type: 'marker',
@@ -53,6 +59,14 @@ function setup() {
   })
   return { ...state, select, model, scope }
 }
+
+it('matches individual cells and clusters with a matching member beyond the radius', ({
+  onTestFinished
+}) => {
+  const { map, scope } = setup([{ id: 'far' }, { id: 'other' }])
+  onTestFinished(() => scope.stop())
+  expect(map.matchingCells).toEqual(new Set(['a', 'b']))
+})
 
 it('breaks equal distance ties by ID', () => {
   const rows = [

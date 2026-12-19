@@ -49,7 +49,7 @@ vi.mock('@/features/cartography/components/NearbyStationsMap.vue', async () => {
   return {
     default: defineComponent({
       name: 'NearbyStationsMap',
-      props: ['item', 'proximityRadius', 'markerOptions'],
+      props: ['item', 'proximityRadius', 'markerOptions', 'highlightedCells'],
       emits: ['update:selection', 'update:item'],
       setup(_, { emit, expose }) {
         expose({
@@ -80,6 +80,7 @@ vi.mock('@/features/cartography/composables/useNearbySamplings', async () => {
       const proximityRadius = ref(1_000)
       return {
         proximityRadius,
+        nearbyOccurrences: ref(samplings),
         nearbyCells: ref([{ h3_index: 'cell' }]),
         nearbySamplingCells: computed(() => new Set(samplings.map(({ h3_cell }) => h3_cell))),
         nearbySelectionLoading: ref(false),
@@ -496,6 +497,17 @@ it('locks the map for an existing sampling and restores the draft on deselection
   expect(samplingCard().exists()).toBe(false)
   expect(metadataForm().exists()).toBe(true)
   expect(submit.props('disabled')).toBe(false)
+})
+
+it('highlights cells only while a matching taxon is selected', async () => {
+  const { wrapper, map, taxaPicker, otter, beaver } = mountView()
+  expect(map.props('highlightedCells')).toEqual(new Set())
+  taxaPicker.vm.$emit('update:modelValue', [beaver, otter])
+  await wrapper.vm.$nextTick()
+  expect(map.props('highlightedCells')).toEqual(new Set(['cell']))
+  taxaPicker.vm.$emit('update:modelValue', [beaver])
+  await wrapper.vm.$nextTick()
+  expect(map.props('highlightedCells')).toEqual(new Set())
 })
 
 it('warns about recorded taxa and submits only new taxa alongside saved tabs', async () => {

@@ -71,6 +71,7 @@ export function useNearbySamplings(
   return {
     proximityRadius,
     nearbyCells,
+    nearbyOccurrences,
     nearbySamplings,
     nearbySamplingCells,
     nearbySelectionLoading,

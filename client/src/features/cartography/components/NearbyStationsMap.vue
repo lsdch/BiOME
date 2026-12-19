@@ -4,11 +4,22 @@
     :zoom="0.1"
     :min-zoom="0.1"
     :pinMarkers="pinMarker ? [pinMarker] : undefined"
-    :marker-layers="proximityRadius ? [proximalMarkers] : undefined"
+    :marker-layers="proximityRadius ? markerLayers : undefined"
     :auto-fit="proximityRadius || item?.coordinates?.precision"
     @drag-pin="(_index, { latitude, longitude }) => setCoordinates(latitude, longitude)"
     @selection-change="(s) => (selection = s)"
   >
+    <template #legend v-if="highlightedCells && markerLayers.some((layer) => layer.data?.length)">
+      <div class="marker-legend bg-surface rounded elevation-1 px-2 py-1 text-label-small">
+        <div v-for="layer in markerLayers" :key="layer.id" class="d-flex align-center ga-2">
+          <span
+            class="marker-dot rounded-circle"
+            :style="{ backgroundColor: layer.config.fillColor, borderColor: layer.config.color }"
+          />
+          {{ layer.name }}
+        </div>
+      </div>
+    </template>
     <template #popup="{ selection }" v-if="!noPopups">
       <SiteClusterPopup
         v-if="selection.type === 'marker' && !!selection.info.object"
@@ -49,11 +60,19 @@ const selection = defineModel<
   | undefined
 >('selection', { default: undefined })
 
-const { markerOptions, noPopups, nearbyCells, nearbySamplingCells, proximityRadius } = defineProps<{
+const {
+  markerOptions,
+  noPopups,
+  nearbyCells,
+  nearbySamplingCells,
+  highlightedCells,
+  proximityRadius
+} = defineProps<{
   markerOptions?: MarkerOptions
   noPopups?: boolean
   nearbyCells?: H3CellWithRichnessAndDistance[]
   nearbySamplingCells: ReadonlySet<string>
+  highlightedCells?: ReadonlySet<string>
   proximityRadius: number
 }>()
 
@@ -153,6 +172,35 @@ const proximalMarkers = computed(() => {
   )
 })
 
+const highlightedLayerId = crypto.randomUUID()
+const markerLayers = computed(() => {
+  const layer = proximalMarkers.value
+  if (!highlightedCells) return [layer]
+
+  const regular: CellMarker[] = []
+  const highlighted: CellMarker[] = []
+  for (const marker of layer.data ?? []) {
+    if (highlightedCells.has(marker.h3_index)) highlighted.push(marker)
+    else regular.push(marker)
+  }
+
+  return [
+    {
+      ...layer,
+      name: 'No matching taxon',
+      data: regular,
+      config: { ...layer.config, color: '#1565C0', fillColor: '#1565C099' }
+    },
+    {
+      ...layer,
+      id: highlightedLayerId,
+      name: 'At least one selected taxon',
+      data: highlighted,
+      config: { ...layer.config, color: '#BF360C', fillColor: '#E65100D9' }
+    }
+  ]
+})
+
 // Changing the search radius can remove the selected cell from the visible layer.
 watch(proximalMarkers, ({ data }) => {
   const marker = selection.value
@@ -193,3 +241,16 @@ function selectCell(cell?: string) {
 
 defineExpose({ selectCell })
 </script>
+
+<style scoped>
+.marker-legend {
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.marker-dot {
+  width: 10px;
+  height: 10px;
+  border: 1px solid;
+}
+</style>

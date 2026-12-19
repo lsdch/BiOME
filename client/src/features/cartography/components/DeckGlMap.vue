@@ -67,6 +67,7 @@
     </div>
 
     <div class="d-flex top-right ga-2 map-control">
+      <slot name="legend" />
       <div
         v-if="
           hexgrid?.active && hexgrid.colorBinding.binding !== 'constant' && !!hexgrid.data?.length
@@ -280,6 +281,7 @@ const {
 }>()
 
 defineSlots<{
+  legend?: () => unknown
   popup: (props: {
     selection: MarkerSelectionInfo<MarkerData, HexData, PinMarker<PinMarkerData>>
     map: Map

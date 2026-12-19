@@ -31,7 +31,8 @@ export function groupSamplingPositions(sources: PositionSource[]) {
 
 export function useSamplingCandidates(
   sampling: Ref<SamplingModel>,
-  selectCell: (cell?: string) => void
+  selectCell: (cell?: string) => void,
+  selectedTaxa: () => readonly { id: string }[]
 ) {
   const selection = shallowRef<
     | MarkerSelectionInfo<
@@ -45,12 +46,27 @@ export function useSamplingCandidates(
   const {
     proximityRadius,
     nearbyCells,
+    nearbyOccurrences,
     nearbySamplings: samplingsWithinRadius,
     nearbySamplingCells,
     nearbySelectionLoading,
     samplingsInCell,
     showProximityProgress
   } = useNearbySamplings(() => sampling.value.coordinates)
+
+  // A visible cluster can include samplings beyond the slider radius.
+  const matchingCells = computed(() => {
+    const ids = new Set(selectedTaxa().map(({ id }) => id))
+    const cells = new Set<string>()
+    if (ids.size) {
+      for (const { h3_cell, occurrences } of nearbyOccurrences.value ?? []) {
+        if (occurrences?.some(({ identification }) => ids.has(identification.taxon.id))) {
+          cells.add(h3_cell)
+        }
+      }
+    }
+    return cells
+  })
 
   const nearbySamplings = computed(() =>
     samplingsWithinRadius.value.toSorted(compareSamplingDistance)
@@ -135,7 +151,7 @@ export function useSamplingCandidates(
     isCluster
   })
   return {
-    map: reactive({ selection, nearbyCells, nearbySamplingCells, proximityRadius }),
+    map: reactive({ selection, nearbyCells, nearbySamplingCells, matchingCells, proximityRadius }),
     candidates,
     actions: { browseCluster, copyPosition }
   }

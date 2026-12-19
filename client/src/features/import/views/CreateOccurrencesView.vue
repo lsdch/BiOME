@@ -83,6 +83,7 @@
               v-model:selection="map.selection"
               :nearby-cells="map.nearbyCells"
               :nearby-sampling-cells="map.nearbySamplingCells"
+              :highlighted-cells="map.matchingCells"
               :proximity-radius="sampling.existing ? 0 : map.proximityRadius"
               no-popups
               :marker-options="{ draggable: !sampling.existing }"
@@ -220,8 +221,10 @@ const locationMap =
   useTemplateRef<ComponentExposed<typeof NearbyStationsMap<SamplingModel.SamplingModel>>>(
     'locationMap'
   )
-const { map, candidates, actions } = useSamplingCandidates(samplingModel, (cell) =>
-  locationMap.value?.selectCell(cell)
+const { map, candidates, actions } = useSamplingCandidates(
+  samplingModel,
+  (cell) => locationMap.value?.selectCell(cell),
+  () => occurrences.taxa
 )
 
 const occurrenceTab = ref<string>()
