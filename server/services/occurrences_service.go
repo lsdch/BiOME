@@ -6,13 +6,16 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"slices"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/lsdch/biome/db"
 	"github.com/lsdch/biome/db/biomedb"
+	"github.com/lsdch/biome/lib/app_errors"
 	"github.com/lsdch/biome/models"
 	"github.com/lsdch/biome/stores"
 	"github.com/lsdch/biome/types"
@@ -58,7 +61,7 @@ func (s *OccurrencesService) CreateOccurrence(ctx context.Context, tx *db.Tx, in
 }
 
 func (s *OccurrencesService) CreateOccurrences(ctx context.Context, tx *db.Tx, samplingInput models.SamplingInput, inputs []models.OccurrenceInput) ([]models.OccurrenceWithDetails, error) {
-	if err := validateOccurrenceBatch(inputs); err != nil {
+	if _, err := validateOccurrenceBatch(inputs); err != nil {
 		return nil, err
 	}
 
@@ -79,15 +82,19 @@ func (s *OccurrencesService) CreateOccurrences(ctx context.Context, tx *db.Tx, s
 }
 
 func (s *OccurrencesService) CreateOccurrenceAtSampling(ctx context.Context, tx *db.Tx, samplingID uuid.UUID, input models.OccurrenceInput) (*models.OccurrenceWithMetadata, error) {
-	sampling, err := s.samplings.GetSampling(ctx, tx, samplingID)
+	created, err := s.CreateOccurrencesAtSampling(ctx, tx, samplingID, []models.OccurrenceInput{input})
 	if err != nil {
 		return nil, err
 	}
-	return s.createOccurrenceAtSampling(ctx, tx, *sampling, input)
+	return &created[0], nil
 }
 
 func (s *OccurrencesService) CreateOccurrencesAtSampling(ctx context.Context, tx *db.Tx, samplingID uuid.UUID, inputs []models.OccurrenceInput) ([]models.OccurrenceWithMetadata, error) {
-	if err := validateOccurrenceBatch(inputs); err != nil {
+	taxonIDs, err := validateOccurrenceBatch(inputs)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkSamplingTaxa(ctx, tx, samplingID, taxonIDs); err != nil {
 		return nil, err
 	}
 
@@ -95,13 +102,51 @@ func (s *OccurrencesService) CreateOccurrencesAtSampling(ctx context.Context, tx
 	if err != nil {
 		return nil, err
 	}
-
 	return s.createOccurrenceBatch(ctx, tx, *sampling, inputs)
 }
 
-func validateOccurrenceBatch(inputs []models.OccurrenceInput) error {
+type occurrenceConflict string
+
+func (e occurrenceConflict) Error() string { return string(e) }
+
+func (e occurrenceConflict) AppError() *app_errors.AppError {
+	return &app_errors.AppError{ErrorModel: huma.ErrorModel{
+		Status: http.StatusConflict,
+		Title:  "Duplicate taxon",
+		Detail: e.Error(),
+	}}
+}
+
+func validateOccurrenceBatch(inputs []models.OccurrenceInput) ([]uuid.UUID, error) {
 	if len(inputs) == 0 {
-		return errors.New("at least one occurrence is required")
+		return nil, errors.New("at least one occurrence is required")
+	}
+	ids := make([]uuid.UUID, 0, len(inputs))
+	seen := make(map[uuid.UUID]struct{}, len(inputs))
+	for _, input := range inputs {
+		id := input.Identification.TaxonID
+		if _, found := seen[id]; found {
+			return nil, occurrenceConflict("Each taxon can only occur once in the submitted batch.")
+		}
+		seen[id] = struct{}{}
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
+func checkSamplingTaxa(ctx context.Context, tx *db.Tx, samplingID uuid.UUID, taxonIDs []uuid.UUID) error {
+	// At READ COMMITTED the second statement sees any occurrences committed
+	// while we waited for another submission to release the sampling row.
+	q := tx.Queries()
+	if _, err := q.LockSamplingForOccurrenceCreation(ctx, samplingID); err != nil {
+		return err
+	}
+	recorded, err := q.HasRecordedTaxa(ctx, samplingID, taxonIDs)
+	if err != nil {
+		return err
+	}
+	if recorded {
+		return occurrenceConflict("One or more selected taxa are already recorded in this sampling. Refresh the sampling and try again.")
 	}
 	return nil
 }

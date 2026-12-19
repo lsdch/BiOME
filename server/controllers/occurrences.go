@@ -266,6 +266,7 @@ func (c *OccurrenceController) RegisterRoutes(r *router.Router) {
 		huma.Operation{
 			Method:  http.MethodPost,
 			Path:    "/",
+			Errors:  []int{http.StatusConflict},
 			Summary: "Create occurrences at a new sampling point",
 		},
 		c.CreateOccurrences,
@@ -277,6 +278,7 @@ func (c *OccurrenceController) RegisterRoutes(r *router.Router) {
 		huma.Operation{
 			Method:  http.MethodPost,
 			Path:    "/samplings/{id}",
+			Errors:  []int{http.StatusConflict},
 			Summary: "Create occurrences at an existing sampling point",
 		},
 		c.CreateOccurrencesAtSampling,

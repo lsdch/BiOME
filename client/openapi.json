@@ -7360,6 +7360,16 @@
 						},
 						"description": "OK"
 					},
+					"409": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/AppError"
+								}
+							}
+						},
+						"description": "Conflict"
+					},
 					"422": {
 						"content": {
 							"application/problem+json": {
@@ -8939,6 +8949,16 @@
 							}
 						},
 						"description": "OK"
+					},
+					"409": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/AppError"
+								}
+							}
+						},
+						"description": "Conflict"
 					},
 					"422": {
 						"content": {

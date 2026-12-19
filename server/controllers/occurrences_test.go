@@ -26,6 +26,8 @@ func TestCreateOccurrencesRoutesAcceptNonEmptyBatches(t *testing.T) {
 	require.ElementsMatch(t, []string{"sampling", "occurrences"}, batch.Required)
 
 	atSampling := spec.Paths["/occurrences/samplings/{id}"].Post
+	require.Contains(t, create.Responses, "409")
+	require.Contains(t, atSampling.Responses, "409")
 	for _, schema := range []*huma.Schema{
 		batch.Properties["occurrences"],
 		atSampling.RequestBody.Content["application/json"].Schema,

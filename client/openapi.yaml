@@ -2186,6 +2186,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/OccurrenceWithDetails"
+        "409":
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/AppError"
         "422":
           description: Unprocessable Entity
           content:
@@ -3191,6 +3197,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/OccurrenceWithMetadata"
+        "409":
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/AppError"
         "422":
           description: Unprocessable Entity
           content:

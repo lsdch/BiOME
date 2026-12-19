@@ -420,6 +420,22 @@ func (q *Queries) GetOccurrencesAtH3Index(ctx context.Context, h3Index interface
 	return items, nil
 }
 
+const hasRecordedTaxa = `-- name: HasRecordedTaxa :one
+SELECT EXISTS (
+    SELECT 1
+    FROM occurrences
+    WHERE sampling_id = $1::uuid
+        AND taxon_id = ANY($2::uuid[])
+)::boolean AS recorded
+`
+
+func (q *Queries) HasRecordedTaxa(ctx context.Context, samplingID uuid.UUID, taxonIds []uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, hasRecordedTaxa, samplingID, taxonIds)
+	var recorded bool
+	err := row.Scan(&recorded)
+	return recorded, err
+}
+
 const listSamplingSites = `-- name: ListSamplingSites :many
 WITH base_taxa AS (
     SELECT id
@@ -685,6 +701,20 @@ func (q *Queries) LoadOccurrencesForSamplings(ctx context.Context, samplingIds [
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockSamplingForOccurrenceCreation = `-- name: LockSamplingForOccurrenceCreation :one
+SELECT id
+FROM samplings
+WHERE id = $1::uuid
+FOR UPDATE
+`
+
+func (q *Queries) LockSamplingForOccurrenceCreation(ctx context.Context, samplingID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockSamplingForOccurrenceCreation, samplingID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const occurrencesByTaxaOverview = `-- name: OccurrencesByTaxaOverview :many

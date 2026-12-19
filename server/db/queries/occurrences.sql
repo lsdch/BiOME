@@ -47,6 +47,20 @@ GROUP BY t.id,
     parent.name;
 
 
+-- name: LockSamplingForOccurrenceCreation :one
+SELECT id
+FROM samplings
+WHERE id = @sampling_id::uuid
+FOR UPDATE;
+
+-- name: HasRecordedTaxa :one
+SELECT EXISTS (
+    SELECT 1
+    FROM occurrences
+    WHERE sampling_id = @sampling_id::uuid
+        AND taxon_id = ANY(@taxon_ids::uuid[])
+)::boolean AS recorded;
+
 -- name: AddOccurrenceToSampling :one
 INSERT INTO occurrences (
         id,

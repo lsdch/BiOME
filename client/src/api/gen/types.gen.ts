@@ -3189,6 +3189,10 @@ export type CreateOccurrencesData = {
 
 export type CreateOccurrencesErrors = {
   /**
+   * Conflict
+   */
+  409: AppError
+  /**
    * Unprocessable Entity
    */
   422: AppError
@@ -3615,6 +3619,10 @@ export type CreateOccurrencesAtSamplingData = {
 }
 
 export type CreateOccurrencesAtSamplingErrors = {
+  /**
+   * Conflict
+   */
+  409: AppError
   /**
    * Unprocessable Entity
    */
